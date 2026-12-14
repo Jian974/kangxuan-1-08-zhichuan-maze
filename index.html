@@ -751,7 +751,7 @@ function showText(){
   document.body.appendChild(d); $('#cl',d).onclick=()=>d.remove();
 }
 function teacher(){
-  closeModal(); layer(`<h2>老師</h2><p class="muted">輸入密碼（預設 1234）</p><div class="row" style="justify-content:flex-start"><input id="pp" type="password" inputmode="numeric" style="font:inherit;padding:10px;border-radius:10px;border:2px solid #c3d5ee;width:160px"><button class="btn primary" id="go">進入</button><button class="btn" id="x">取消</button></div>`);
+  closeModal(); layer(`<h2>老師</h2><p class="muted">輸入密碼</p><div class="row" style="justify-content:flex-start"><input id="pp" type="password" inputmode="numeric" style="font:inherit;padding:10px;border-radius:10px;border:2px solid #c3d5ee;width:160px"><button class="btn primary" id="go">進入</button><button class="btn" id="x">取消</button></div>`);
   $('#x').onclick=closeModal; $('#go').onclick=async()=>{ const pin=$('#pp').value.trim(); let ok=false;
     if(apiURL()){ const j=await call({action:'auth',pin}); if(j&&!j.ok&&j.error&&/過多/.test(j.error)){toast(j.error,'bad');return} ok=j?!!j.ok:(pin===SET.pin) } else ok=(pin===SET.pin);
     if(!ok){toast('密碼不對','bad');return} SET.pin=pin; sv(KEYSET,SET); setTeach(); panel() };
