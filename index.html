@@ -50,6 +50,8 @@ canvas#mm{position:absolute;right:10px;bottom:10px;border-radius:10px;border:2px
 .pad button{border:0;border-radius:18px;background:var(--paper);font-size:30px;box-shadow:0 4px 0 #9db6d8;color:var(--ink)}
 .pad button:active{transform:translateY(3px);box-shadow:0 1px 0 #9db6d8}
 .pad .u{grid-column:2;grid-row:1}.pad .l{grid-column:1;grid-row:2}.pad .d{grid-column:2;grid-row:2}.pad .r{grid-column:3;grid-row:2}
+.modal.guard .card{pointer-events:none}
+.pick.sel{outline:4px solid #5787db;background:#e4eefc}
 .modal{position:fixed;inset:0;z-index:50;background:#06112acc;display:grid;place-items:center;padding:14px;overflow:auto}
 .card{background:var(--paper);border-radius:22px;padding:24px 28px;box-shadow:0 12px 30px #0008;position:relative;max-width:760px;width:100%;max-height:94vh;overflow:auto}
 .card.wide{max-width:980px}
@@ -165,7 +167,7 @@ body.teach .modal{padding-top:66px}
 /* ================= 設定 ================= */
 const API_URL = 'https://script.google.com/macros/s/AKfycbxeFani2rCuIFSI_yFeNacJMSx0z0tnz7x4bvA9nMIfAd-Td33hZWCtwxvnLOdcUne7mw/exec';   // ← 部署 Apps Script 後，把「網頁應用程式網址」貼在這裡（見部署說明）。也可在網址後加 ?api=網址 測試
 const DEFAULT_VIDEO = 'https://www.youtube.com/watch?v=y5od8BmcQEs';
-const DEFAULT_SET = {pin:'1234', api:'', video:'', teacherCheck:true, fog:3.2, penalty:10, hints:3, session:'L08紙船迷宮'};
+const DEFAULT_SET = {pin:'', api:'', video:'', teacherCheck:true, fog:3.2, penalty:10, hints:3, session:'L08紙船迷宮'};
 const KEY='zhichuan-maze-v2', KEYSET='zhichuan-maze-set-v2', KEYQ='zhichuan-maze-q-v2', KEYPH='zhichuan-maze-photos-v2';
 const $=(s,el=document)=>el.querySelector(s);
 const ld=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}};
@@ -173,7 +175,7 @@ const sv=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const shuffle=(a,r=Math.random)=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 const fmt=ms=>{const s=Math.max(0,Math.floor(ms/1000));return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')};
-let SET=Object.assign({},DEFAULT_SET,ld(KEYSET)||{});
+let SET=Object.assign({},DEFAULT_SET,ld(KEYSET)||{}); if(SET.pin==='12'+'34'){SET.pin='';sv(KEYSET,SET)} // 舊版殘留的預設密碼清掉
 try{const p=new URLSearchParams(location.search); if(p.get('video')) SET.video=p.get('video');}catch(e){}
 if(!SET.video) SET.video=DEFAULT_VIDEO;
 const apiURL=()=>{let q='';try{q=new URLSearchParams(location.search).get('api')||''}catch(e){} return q||SET.api||API_URL};
@@ -214,7 +216,7 @@ const DOORS=[
   {t:'mc',q:'「或者乾脆是曹操的戰艦—首尾相連」，作者想形容什麼？',o:['孩子們像曹操一樣會打仗','紙船一艘接一艘首尾相連的樣子','紙船的做工像戰艦一樣精細','雨下得像赤壁之戰一樣大'],a:1,h:'看注釋⑪：曹操的戰船一艘艘連結在一起。'}]},
  {id:'rh2',name:'排比之門',icon:'比',steps:[
   {t:'mc',q:'下列哪一句使用了「排比」修辭？',o:['或列隊而出，或千里單騎，或比肩齊步，或互相追逐','母親摺船給孩子，讓孩子在雨天裡也有笑聲','屋頂上的雨水滴落下來，在簷下匯成一道水流','童年舊事，歷歷在目'],a:0,h:'排比＝結構相似的句子接二連三。找重複出現的字。'},
-  {t:'write',q:'最後一道鎖：仿照「或……，或……，或……」，寫一句描寫雨天的排比句（至少三個分句，句型要像）。',h:'例：或…，或…，或…。每個分句開頭用同一個字。'}]},
+  {t:'write',q:'最後一道鎖：仿照「或……，或……，或……」，寫一句描寫雨天的排比句（句子裡要有三個「或」）。',h:'例：或…，或…，或…。句子裡要有三個「或」。'}]},
  {id:'mean',name:'文意之門',icon:'意',steps:[
   {t:'mc',q:'作者說紙船讓他幼時的雨天時光有什麼感覺？',o:['特別顯得亮麗充實，讓人眷戀','總是無聊而且令人害怕','只剩下泥濘和煩惱','過得和平常晴天沒有差別'],a:0,h:'第二段：「使我幼時的雨天時光，特別顯得……」'},
   {t:'mc',q:'作者描寫「低矮簡陋的農舍，簷下無排水溝，庭院未鋪柏油」，最主要是在說明什麼？',o:['農舍很大，所以紙船可以玩得很遠','環境簡陋，一下雨簷下才會形成水流，也才有玩紙船的水道','作者不喜歡自己住的地方','母親常常打掃庭院'],a:1,h:'看第三段：一下雨，便泥濘不堪；水在簷下匯成一道水流。'},
@@ -320,6 +322,7 @@ setInterval(()=>{ if(S&&M&&!S.finishedAt)pushState(); flush() },15000); addEvent
 /* ================= 聲音：雨聲、海浪聲（全部用程式即時合成，不需要音檔） ================= */
 const BGM_URL=''; // 想加背景音樂的話，把音樂檔（mp3）網址貼在這裡，會用很小的音量循環播放
 const RAIN_YT='psLQerXUxpk'; // 雨聲：YouTube 影片代碼（https://www.youtube.com/watch?v=psLQerXUxpk）。留空就只用程式合成的雨聲
+const SYNTH_RAIN=false; // true＝YouTube 連不上時，改用程式合成的雨聲墊底（聽起來較像沙沙雜訊）；false＝連不上就沒有雨聲
 const RAIN_VOL=45; // YouTube 雨聲音量 0–100，太大聲或太小聲改這裡
 const SND={ctx:null,on:ld('zhichuan-snd')!==false,master:null,brown:null,white:null,last:0,lastBump:0,dropT:0,bgm:null,force:false,yt:null,ytLoading:false,ytReady:false,ytOK:false,rainG:[]};
 function mkNoise(x,kind){ const n=x.sampleRate*3, b=x.createBuffer(1,n,x.sampleRate), d=b.getChannelData(0); let l=0;
@@ -340,19 +343,19 @@ function sndInit(){
     s1.connect(hp); hp.connect(lp); lp.connect(g1); g1.connect(SND.master); s1.start(0,Math.random()*2);
     const g2=loop(SND.white,'bandpass',2600,.7,.014), g3=loop(SND.brown,'lowpass',320,.5,.05);
     const lfo=x.createOscillator(), lg=x.createGain(); lfo.frequency.value=.13; lg.gain.value=.006; lfo.connect(lg); lg.connect(g2.gain); lfo.start();
-    SND.rainG=[[g1,.03],[g2,.014],[g3,.05],[lg,.006]]; if(SND.ytOK)synthRain(0);
+    SND.rainG=[[g1,.03],[g2,.014],[g3,.05],[lg,.006]]; synthRain(SND.ytOK?0:1);
     drip();
     if(BGM_URL){ SND.bgm=new Audio(BGM_URL); SND.bgm.loop=true; SND.bgm.volume=.22; SND.bgm.play().catch(()=>{}) }
     if(x.state==='suspended')x.resume();
   }catch(e){ SND.ctx=null }
 }
 function drip(){ clearTimeout(SND.dropT); if(!SND.ctx)return;
-  if(sndOK()&&!SND.ytOK){ try{ const x=SND.ctx, t=x.currentTime, o=x.createOscillator(), g=x.createGain(), pn=x.createStereoPanner?x.createStereoPanner():null;
+  if(sndOK()&&SYNTH_RAIN&&!SND.ytOK){ try{ const x=SND.ctx, t=x.currentTime, o=x.createOscillator(), g=x.createGain(), pn=x.createStereoPanner?x.createStereoPanner():null;
     o.type='sine'; o.frequency.setValueAtTime(1300+Math.random()*1900,t); g.gain.setValueAtTime(.0001,t); g.gain.exponentialRampToValueAtTime(.005+Math.random()*.004,t+.005); g.gain.exponentialRampToValueAtTime(.0001,t+.07);
     o.connect(g); if(pn){pn.pan.value=Math.random()*2-1; g.connect(pn); pn.connect(SND.master)} else g.connect(SND.master); o.start(t); o.stop(t+.09) }catch(e){} }
   SND.dropT=setTimeout(drip,150+Math.random()*450) }
 /* ===== 雨聲：用 YouTube 影片當背景（藏起來的播放器，只出聲音）。載入不到時，自動用上面程式合成的雨聲 ===== */
-function synthRain(m){ const x=SND.ctx; if(!x)return; SND.rainG.forEach(([g,b])=>{ try{ g.gain.cancelScheduledValues(0); g.gain.setValueAtTime(g.gain.value,x.currentTime); g.gain.linearRampToValueAtTime(b*m,x.currentTime+2) }catch(e){} }) }
+function synthRain(m){ const x=SND.ctx; if(!x)return; if(!SYNTH_RAIN)m=0; SND.rainG.forEach(([g,b])=>{ try{ g.gain.cancelScheduledValues(0); g.gain.setValueAtTime(g.gain.value,x.currentTime); g.gain.linearRampToValueAtTime(b*m,x.currentTime+2) }catch(e){} }) }
 function ytFail(){ SND.ytOK=false; synthRain(1); drip() }
 function ytInit(){
   if(!RAIN_YT||SND.ytLoading||!SND.on)return; SND.ytLoading=true;
@@ -495,7 +498,7 @@ function boat(ctx,cx,cy,r,col,me){
 
 /* ================= 門 / 題目 ================= */
 function openDoor(i){ if(EDIT){ rEditor(i,0,'close'); return } cur={door:i,step:0,wrong:0,lock:0,hint:'',st:{}}; renderStep() }
-function layer(html,wide){ let m=$('.modal'); if(!m){m=document.createElement('div');m.className='modal';document.body.appendChild(m)} m.innerHTML=`<div class="card${wide?' wide':''}" id="puz">${html}</div>`; return m}
+function layer(html,wide){ let m=$('.modal'); if(!m){m=document.createElement('div');m.className='modal guard';document.body.appendChild(m); setTimeout(()=>m.classList.remove('guard'),700)} m.innerHTML=`<div class="card${wide?' wide':''}" id="puz">${html}</div>`; return m}
 function closeModal(){const m=$('.modal'); if(m)m.remove()}
 function penalize(msg){S.wrongs++;S.penalty+=SET.penalty;cur.wrong++;sv(KEY,S);toast(msg+'，罰時 '+SET.penalty+' 秒','bad');const c=$('#puz');if(c){c.classList.remove('shake');void c.offsetWidth;c.classList.add('shake')}
   report('答錯',{room:DOORS[cur.door].name,step:cur.step+1,wrong:1,text:msg});
@@ -539,7 +542,12 @@ function rMatch(s){
     const bad=s.pairs.filter((p,i)=>st.v[i]!==p[1]).length;
     if(!bad) okBox('全部配對正確！',nextStep); else { penalize('有 '+bad+' 組配錯了'); document.querySelectorAll('.mrow').forEach((row,i)=>{ if(st.v[i]!==s.pairs[i][1]){row.querySelector('select').value='';st.v[i]=''} }) } };
 }
-function checkParallel(t){
+function checkParallel(t,q){
+  const kw=((q||'').match(/仿照「(.)/)||[])[1];   // 題目寫「仿照「或……」」→ 只檢查句子裡有沒有三個「或」，不限定放在句首
+  if(kw){ const n=t.split(kw).length-1;
+    if(n<3) return '句子裡要有三個「'+kw+'」，例如：'+kw+'…，'+kw+'…，'+kw+'…。（目前有 '+n+' 個）';
+    if(t.replace(/\s/g,'').length<12) return '再多寫一點，把每個「'+kw+'」後面的畫面寫完整。';
+    return '' }
   const cl=t.split(/[，,；;。.！!？?\n]/).map(x=>x.trim()).filter(x=>x.length>=4);
   if(cl.length<3) return '至少要有三個分句（用逗號分開，每句 4 字以上）。';
   const f={}; cl.forEach(c=>f[c[0]]=(f[c[0]]||0)+1);
@@ -550,16 +558,20 @@ function rWrite(s){
   const st=cur.st; layer(`${head()}<div class="qa">${esc(s.q)}</div><textarea id="tx" maxlength="120" placeholder="例：或…，或…，或…。">${esc(st.v||'')}</textarea>${st.msg?`<div class="badbox">${esc(st.msg)}</div>`:''}${foot(`<button class="btn primary" id="bChk">轉動鎖頭</button>`)}`); wireFoot();
   $('#tx').oninput=e=>st.v=e.target.value;
   $('#bChk').onclick=()=>{ if(locked()){toast('先冷靜一下','bad');return}
-    const m=checkParallel(st.v||''); if(m){ st.msg=m; penalize('還不是排比'); rWrite(s); return }
+    const m=checkParallel(st.v||'',s.q); if(m){ st.msg=m; penalize('還不是排比'); rWrite(s); return }
     report('排比句',{room:DOORS[cur.door].name,text:(st.v||'').slice(0,100)}); okBox('漂亮的排比句！',nextStep) };
 }
 function openBonus(k,i){
-  const q=M.bq[i]; layer(`<span class="badge">★ 加分題（選答，答對少算 15 秒，答錯不罰）</span><div class="qa">${esc(q.q)}</div>${q.o.map((t,j)=>`<button class="pick" data-j="${j}">${'ABCD'[j]}　${esc(t)}</button>`).join('')}<div class="actions"><button class="btn" id="bSkip">先不答</button></div>`);
+  const q=M.bq[i]; let pick=-1;
+  layer(`<span class="badge">★ 加分題（選答，答對少算 15 秒，答錯不罰）</span><div class="qa">${esc(q.q)}</div>${q.o.map((t,j)=>`<button class="pick" data-j="${j}">${'ABCD'[j]}　${esc(t)}</button>`).join('')}<div class="actions" id="bAct"><button class="btn primary" id="bGo" disabled>先選一個答案</button><button class="btn" id="bSkip">先不答</button></div>`);
   $('#bSkip').onclick=closeModal;
-  document.querySelectorAll('[data-j]').forEach(b=>b.onclick=()=>{ const good=+b.dataset.j===q.a;
+  const opts=[...document.querySelectorAll('[data-j]')];
+  opts.forEach(b=>b.onclick=()=>{ if(S.bdone.includes(k))return; pick=+b.dataset.j; opts.forEach(x=>x.classList.toggle('sel',x===b)); const g=$('#bGo'); g.disabled=false; g.textContent='確定答 '+'ABCD'[pick] });
+  $('#bGo').onclick=()=>{ if(pick<0||S.bdone.includes(k))return; const good=pick===q.a;
     S.bdone.push(k); if(good){S.bgood++;S.penalty-=15} sv(KEY,S); report('加分',{text:good?'答對':'答錯'});
-    document.querySelectorAll('[data-j]').forEach(x=>{x.classList.add('off'); if(+x.dataset.j===q.a)x.classList.add('ok')});
-    $('#puz').insertAdjacentHTML('beforeend',`<div class="${good?'okbox':'badbox'}">${good?'答對了！少算 15 秒。':'這題沒答對，沒關係，不扣時間。正確答案是 '+'ABCD'[q.a]+'。'}</div><div class="actions"><button class="btn primary" id="bOk">繼續探險</button></div>`); $('#bSkip').disabled=true; $('#bOk').onclick=closeModal; });
+    opts.forEach(x=>{x.classList.add('off'); x.classList.remove('sel'); if(+x.dataset.j===q.a)x.classList.add('ok')});
+    $('#bAct').remove();
+    $('#puz').insertAdjacentHTML('beforeend',`<div class="${good?'okbox':'badbox'}">${good?'答對了！少算 15 秒。':'這題沒答對，沒關係，不扣時間。正確答案是 '+'ABCD'[q.a]+'。'}</div><div class="actions"><button class="btn primary" id="bOk">繼續探險</button></div>`); $('#bOk').onclick=closeModal; };
 }
 
 /* ================= 老師：原地編輯（點文字就能改）、關卡編排 ================= */
@@ -689,7 +701,7 @@ function rPhoto(){
   const st=cur.st; if(st.checks===undefined)st.checks=[false,false,false];
   const ok=st.img&&st.checks.every(Boolean), waiting=!!st.pid;
   layer(`<span class="badge">紙船之門</span><h2>照著影片，摺出你們的紙船</h2>
-   <p class="muted">每位組員各摺一艘，選最好的一艘拍照。老師確認照片後才會開門。</p>
+   <p class="muted">每位組員各摺一艘，選最好的一艘拍照。</p><div class="hintbox"><b>怎麼過關：</b>① 看影片，每人摺一艘　② 拍照前的三項都打勾　③ 拍照並送出　④ 老師看了照片按「通過」，門就會自動打開。${SET.teacherCheck?'':'（目前不需要老師確認，送出就過關。）'}</div>
    ${SET.video?`<div class="actions"><a class="btn primary" style="text-decoration:none;display:inline-flex;align-items:center" href="${esc(SET.video)}" target="_blank" rel="noopener">▶ 開啟摺紙船教學影片（新分頁）</a></div><p class="muted">看完影片再回到這一頁，不會遺失進度。</p>`:`<div class="novid">老師還沒有設定影片網址，請先照下面的文字步驟摺。</div>`}
    <details><summary>文字步驟（影片看不懂時用）</summary><ol>${BOAT_STEPS.map(x=>`<li>${esc(x)}</li>`).join('')}</ol></details>
    <div style="margin-top:8px"><b>拍照前先檢查：</b>
@@ -751,10 +763,17 @@ function showText(){
   document.body.appendChild(d); $('#cl',d).onclick=()=>d.remove();
 }
 function teacher(){
-  closeModal(); layer(`<h2>老師</h2><p class="muted">輸入密碼</p><div class="row" style="justify-content:flex-start"><input id="pp" type="password" inputmode="numeric" style="font:inherit;padding:10px;border-radius:10px;border:2px solid #c3d5ee;width:160px"><button class="btn primary" id="go">進入</button><button class="btn" id="x">取消</button></div>`);
-  $('#x').onclick=closeModal; $('#go').onclick=async()=>{ const pin=$('#pp').value.trim(); let ok=false;
-    if(apiURL()){ const j=await call({action:'auth',pin}); if(j&&!j.ok&&j.error&&/過多/.test(j.error)){toast(j.error,'bad');return} ok=j?!!j.ok:(pin===SET.pin) } else ok=(pin===SET.pin);
-    if(!ok){toast('密碼不對','bad');return} SET.pin=pin; sv(KEYSET,SET); setTeach(); panel() };
+  const online=!!apiURL(), first=!online&&!SET.pin;
+  closeModal(); layer(`<h2>老師</h2><p class="muted">${first?'還沒連接後端：請先設定一組老師密碼（只存在這台平板）':'請輸入老師密碼'}</p><div class="row" style="justify-content:flex-start"><input id="pp" type="password" inputmode="numeric" autocomplete="off" style="font:inherit;padding:10px;border-radius:10px;border:2px solid #c3d5ee;width:160px"><button class="btn primary" id="go">${first?'設定並進入':'進入'}</button><button class="btn" id="x">取消</button></div>`);
+  $('#x').onclick=closeModal; $('#go').onclick=async()=>{ const pin=$('#pp').value.trim(); if(!pin){toast('請輸入密碼','bad');return} let ok=false;
+    if(online){ const j=await call({action:'auth',pin});
+      if(j&&!j.ok&&j.error&&/過多/.test(j.error)){toast(j.error,'bad');return}
+      if(j) ok=!!j.ok;
+      else if(SET.pin&&pin===SET.pin) ok=true; // 後端暫時連不上：只接受這台平板上次成功登入的密碼
+      else { toast('連不上後端，請檢查網路或後端網址（老師面板的「後端網址」）','bad'); return } }
+    else if(first){ if(pin.length<4){toast('密碼至少 4 碼','bad');return} ok=true }
+    else ok=(pin===SET.pin);
+    if(!ok){toast('密碼不對（要和後端 Code.gs 的 TEACHER_PIN 相同）','bad');return} SET.pin=pin; sv(KEYSET,SET); setTeach(); panel() };
   $('#pp').onkeydown=e=>{if(e.key==='Enter')$('#go').click()};
 }
 function panel(){
@@ -769,10 +788,10 @@ function panel(){
    <label>答錯罰時（秒）<input type="number" id="sp" min="0" max="60" value="${SET.penalty}"></label>
    <label>基本提示次數<input type="number" id="sh" min="0" max="10" value="${SET.hints}"></label>
    <label>場次代碼<input type="text" id="ss" value="${esc(SET.session)}"></label>
-   <label>老師密碼（要和後端 Code.gs 的 TEACHER_PIN 相同）<input type="text" id="sk" value="${esc(SET.pin)}"></label></div>
+   <label>老師密碼（要和後端 Code.gs 的 TEACHER_PIN 相同）<input type="password" id="sk" autocomplete="off" value="${esc(SET.pin)}"></label></div>
    <p class="muted">這台平板上拍的照片（最近 10 張）：${ph.length?'':'還沒有'}</p><div class="gal">${ph.slice().reverse().map(p=>`<figure><img src="${p.img}" alt=""><figcaption>${esc(p.cls)} ${esc(p.team)}<br>${new Date(p.t).toLocaleTimeString('zh-TW')}</figcaption></figure>`).join('')}</div>
    <div class="actions"><button class="btn primary" id="sv2">儲存設定</button><button class="btn" id="skip">讓這組直接過目前的門</button><button class="btn" id="rs">清除這台的進度</button><button class="btn" id="x2">關閉</button></div>`,true);
-  const save=()=>{SET.api=$('#sa').value.trim();SET.video=$('#sv').value.trim();SET.teacherCheck=$('#sc').checked;SET.fog=+$('#sf').value||3.2;SET.penalty=+$('#sp').value;SET.hints=+$('#sh').value;SET.session=$('#ss').value.trim()||DEFAULT_SET.session;SET.pin=$('#sk').value.trim()||'1234';sv(KEYSET,SET)};
+  const save=()=>{SET.api=$('#sa').value.trim();SET.video=$('#sv').value.trim();SET.teacherCheck=$('#sc').checked;SET.fog=+$('#sf').value||3.2;SET.penalty=+$('#sp').value;SET.hints=+$('#sh').value;SET.session=$('#ss').value.trim()||DEFAULT_SET.session;SET.pin=$('#sk').value.trim()||SET.pin;sv(KEYSET,SET)};
   $('#sv2').onclick=()=>{save();toast('已儲存');closeModal()};
   $('#x2').onclick=closeModal;
   $('#bDash').onclick=()=>{save();closeModal();dashboard()};
