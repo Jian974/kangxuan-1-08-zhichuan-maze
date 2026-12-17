@@ -829,7 +829,7 @@ function panel(){
    <label>場次代碼<input type="text" id="ss" value="${esc(SET.session)}"></label></div>
    <p class="muted">老師密碼請在試算表選單「紙船迷宮 → 設定老師密碼」修改。</p>
    <p class="muted">這台平板上拍的照片（最近 10 張）：${ph.length?'':'還沒有'}</p><div class="gal">${ph.slice().reverse().map(p=>`<figure><img src="${p.img}" alt=""><figcaption>${esc(p.cls)} ${esc(p.team)}<br>${new Date(p.t).toLocaleTimeString('zh-TW')}</figcaption></figure>`).join('')}</div>
-   <div class="actions"><button class="btn primary" id="sv2">儲存設定</button><button class="btn" id="skip">讓這組直接過目前的門</button><button class="btn" id="rs">清除這台的進度</button><button class="btn" id="x2">關閉</button></div>`,true);
+   <div class="actions"><button class="btn primary" id="sv2">儲存設定</button><button class="btn" id="skip">讓這組直接過面前的門</button><button class="btn" id="rs">清除這台的進度</button><button class="btn" id="x2">關閉</button></div>`,true);
   const save=async()=>{SET.video=$('#sv').value.trim();SET.teacherCheck=$('#sc').checked;SET.fog=+$('#sf').value||3.2;SET.penalty=+$('#sp').value;SET.hints=+$('#sh').value;sv(KEYSET,SET);
     const ns=$('#ss').value.trim()||DEFAULT_SET.session; if(ns===ss0)return true;
     if(!apiURL()){SET.session=ns;sv(KEYSET,SET);return true}
@@ -843,7 +843,14 @@ function panel(){
   $('#bPrev').onclick=async()=>{if(!await save())return;previewMaze()};
   $('#bQs').onclick=async()=>{if(!await save())return;previewQs()};
   $('#rs').onclick=()=>{ if(!confirm('確定清除這台平板的進度？'))return; localStorage.removeItem(KEY);S=null;M=null;closeModal();location.reload()};
-  $('#skip').onclick=()=>{ if(!S||!M){toast('目前沒有進行中的遊戲','bad');return} const n=Object.keys(M.doors).map(k=>M.doors[k]).find(i=>!S.passed.includes(i)); if(n===undefined)return; S.passed.push(n);sv(KEY,S);toast('已開 '+DOORS[n].name);closeModal()};
+  $('#skip').onclick=()=>{ if(!S||!M){toast('目前沒有進行中的遊戲','bad');return} if(S.finishedAt){toast('這組已經通關了','bad');return}
+    // 只開「這一組現在面對的那道門」：題目正開著就是那一道，否則找紙船旁邊、中間沒有牆、還關著的門
+    let n; if(cur&&DOORS[cur.door]&&!S.passed.includes(cur.door)) n=cur.door;
+    else{ const [x,y]=S.pos; for(const d of DIRS){ if(M.w[y][x]&d[2])continue; const k=(x+d[0])+','+(y+d[1]); if(k in M.doors&&!S.passed.includes(M.doors[k])){n=M.doors[k];break} } }
+    if(n===undefined){toast('紙船旁邊沒有關著的門：請先把紙船開到門的正前方，再按這個按鈕','bad');return}
+    const c=M.doorCell[n]; if(cur&&cur.st)cur.st.polling=false; cur=null;
+    S.passed.push(n); S.pos=c.slice(); SEEN.add(c.join(',')); S.seen.push(c.join(',')); sv(KEY,S); report('開門',{room:DOORS[n].name,text:'老師跳過'}); pushState();
+    closeModal(); toast(DOORS[n].name+'已通過，紙船已移到門上') };
 }
 /* 老師：迷宮預覽 */
 function drawFull(cv,m,s,o={}){
