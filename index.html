@@ -50,8 +50,6 @@ canvas#mm{position:absolute;right:10px;bottom:10px;border-radius:10px;border:2px
 .pad button{border:0;border-radius:18px;background:var(--paper);font-size:30px;box-shadow:0 4px 0 #9db6d8;color:var(--ink)}
 .pad button:active{transform:translateY(3px);box-shadow:0 1px 0 #9db6d8}
 .pad .u{grid-column:2;grid-row:1}.pad .l{grid-column:1;grid-row:2}.pad .d{grid-column:2;grid-row:2}.pad .r{grid-column:3;grid-row:2}
-.modal.guard .card{pointer-events:none}
-.pick.sel{outline:4px solid #5787db;background:#e4eefc}
 .modal{position:fixed;inset:0;z-index:50;background:#06112acc;display:grid;place-items:center;padding:14px;overflow:auto}
 .card{background:var(--paper);border-radius:22px;padding:24px 28px;box-shadow:0 12px 30px #0008;position:relative;max-width:760px;width:100%;max-height:94vh;overflow:auto}
 .card.wide{max-width:980px}
@@ -157,6 +155,7 @@ body.teach .modal{padding-top:66px}
         <input id="iTeam" placeholder="組別（例：第3組）" maxlength="12">
       </div>
       <div class="row" id="titleRow"></div>
+      <p id="sess" style="font-size:16px;color:#9fb9dd;margin-top:12px"></p>
       <p id="net" style="font-size:16px;color:#9fb9dd;margin-top:12px"></p>
     </div>
   </section>
@@ -165,9 +164,9 @@ body.teach .modal{padding-top:66px}
 
 <script>
 /* ================= 設定 ================= */
-const API_URL = 'https://script.google.com/macros/s/AKfycbxeFani2rCuIFSI_yFeNacJMSx0z0tnz7x4bvA9nMIfAd-Td33hZWCtwxvnLOdcUne7mw/exec';   // ← 部署 Apps Script 後，把「網頁應用程式網址」貼在這裡（見部署說明）。也可在網址後加 ?api=網址 測試
+const API_URL = 'https://script.google.com/macros/s/AKfycbxGBpHRsjhaSZSnYMwHkFgzvXdhSwgF1yRPVpy5O0CwJeYokg5UaYO7oDrX33NpTU3leQ/exec';   // ← 部署 Apps Script 後，把「網頁應用程式網址」貼在這裡（見部署說明）。也可在網址後加 ?api=網址 測試
 const DEFAULT_VIDEO = 'https://www.youtube.com/watch?v=y5od8BmcQEs';
-const DEFAULT_SET = {pin:'', api:'', video:'', teacherCheck:true, fog:3.2, penalty:10, hints:3, session:'L08紙船迷宮'};
+const DEFAULT_SET = {video:'', teacherCheck:true, fog:3.2, penalty:10, hints:3, session:'L08紙船迷宮'};
 const KEY='zhichuan-maze-v2', KEYSET='zhichuan-maze-set-v2', KEYQ='zhichuan-maze-q-v2', KEYPH='zhichuan-maze-photos-v2';
 const $=(s,el=document)=>el.querySelector(s);
 const ld=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}};
@@ -175,10 +174,18 @@ const sv=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const shuffle=(a,r=Math.random)=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 const fmt=ms=>{const s=Math.max(0,Math.floor(ms/1000));return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')};
-let SET=Object.assign({},DEFAULT_SET,ld(KEYSET)||{}); if(SET.pin==='12'+'34'){SET.pin='';sv(KEYSET,SET)} // 舊版殘留的預設密碼清掉
-try{const p=new URLSearchParams(location.search); if(p.get('video')) SET.video=p.get('video');}catch(e){}
+let SET=Object.assign({},DEFAULT_SET,ld(KEYSET)||{});
+if('pin' in SET||'api' in SET){ delete SET.pin; delete SET.api; sv(KEYSET,SET) }   // 清掉舊版留在 localStorage 的老師密碼與後端網址
+try{const p=new URLSearchParams(location.search).get('video'); if(p&&/^https:\/\/(www\.)?(youtube\.com|youtu\.be)\//.test(p)) SET.video=p;}catch(e){}
 if(!SET.video) SET.video=DEFAULT_VIDEO;
-const apiURL=()=>{let q='';try{q=new URLSearchParams(location.search).get('api')||''}catch(e){} return q||SET.api||API_URL};
+/* ?api= 只在 localhost / 127.0.0.1 且符合 Apps Script 網址格式時採用（測試用），否則一律用 API_URL */
+let API_OVERRIDE='';
+try{ const q=new URLSearchParams(location.search).get('api')||''; if((location.hostname==='localhost'||location.hostname==='127.0.0.1')&&/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(q)) API_OVERRIDE=q }catch(e){}
+const apiURL=()=>API_OVERRIDE||API_URL;
+if(API_OVERRIDE){ const b=document.createElement('div'); b.style.cssText='position:fixed;top:0;left:0;right:0;z-index:300;background:#c62828;color:#fff;text-align:center;font:700 14px/22px sans-serif;padding:0'; b.textContent='⚠ 測試模式：連到非預設後端'; document.body.appendChild(b) }
+/* 裝置代碼：6 碼英數，供後端做錯誤次數限制；寫不進 localStorage 時為 'nostore' */
+const DEV=(()=>{ try{ let d=localStorage.getItem('zhichuan-dev'); if(!/^[a-z0-9]{6}$/.test(d||'')){ d=''; while(d.length<6)d+=Math.random().toString(36).slice(2,8); d=d.slice(0,6); localStorage.setItem('zhichuan-dev',d) } return d }catch(e){ return 'nostore' } })();
+const teacherPin=()=>{try{return sessionStorage.getItem('zc-pin')||''}catch(e){return ''}};
 
 /* ================= 題目 ================= */
 const TEXT=[
@@ -216,7 +223,7 @@ const DOORS=[
   {t:'mc',q:'「或者乾脆是曹操的戰艦—首尾相連」，作者想形容什麼？',o:['孩子們像曹操一樣會打仗','紙船一艘接一艘首尾相連的樣子','紙船的做工像戰艦一樣精細','雨下得像赤壁之戰一樣大'],a:1,h:'看注釋⑪：曹操的戰船一艘艘連結在一起。'}]},
  {id:'rh2',name:'排比之門',icon:'比',steps:[
   {t:'mc',q:'下列哪一句使用了「排比」修辭？',o:['或列隊而出，或千里單騎，或比肩齊步，或互相追逐','母親摺船給孩子，讓孩子在雨天裡也有笑聲','屋頂上的雨水滴落下來，在簷下匯成一道水流','童年舊事，歷歷在目'],a:0,h:'排比＝結構相似的句子接二連三。找重複出現的字。'},
-  {t:'write',q:'最後一道鎖：仿照「或……，或……，或……」，寫一句描寫雨天的排比句（句子裡要有三個「或」）。',h:'例：或…，或…，或…。句子裡要有三個「或」。'}]},
+  {t:'write',q:'最後一道鎖：仿照「或……，或……，或……」，寫一句描寫雨天的排比句（至少三個分句，句型要像）。',h:'例：或…，或…，或…。每個分句開頭用同一個字。'}]},
  {id:'mean',name:'文意之門',icon:'意',steps:[
   {t:'mc',q:'作者說紙船讓他幼時的雨天時光有什麼感覺？',o:['特別顯得亮麗充實，讓人眷戀','總是無聊而且令人害怕','只剩下泥濘和煩惱','過得和平常晴天沒有差別'],a:0,h:'第二段：「使我幼時的雨天時光，特別顯得……」'},
   {t:'mc',q:'作者描寫「低矮簡陋的農舍，簷下無排水溝，庭院未鋪柏油」，最主要是在說明什麼？',o:['農舍很大，所以紙船可以玩得很遠','環境簡陋，一下雨簷下才會形成水流，也才有玩紙船的水道','作者不喜歡自己住的地方','母親常常打掃庭院'],a:1,h:'看第三段：一下雨，便泥濘不堪；水在簷下匯成一道水流。'},
@@ -312,17 +319,35 @@ const elapsed=()=>Math.max(0,((S.finishedAt||Date.now())-S.t0)+S.penalty*1000);
 const hintsLeft=()=>Math.max(0,SET.hints+S.tokens.length-S.hints);
 function toast(m,c=''){const t=document.createElement('div');t.className='toast '+c;t.textContent=m;document.body.appendChild(t);setTimeout(()=>t.remove(),1800)}
 async function call(body,ms){const u=apiURL(); if(!u)return null; const ctl=typeof AbortController!=='undefined'?new AbortController():null, tm=ctl?setTimeout(()=>ctl.abort(),ms||15000):0;
-  try{const r=await fetch(u,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(Object.assign({session:SET.session},body)),signal:ctl?ctl.signal:undefined}); return await r.json()}catch(e){return null}finally{clearTimeout(tm)} }
-let Q=ld(KEYQ)||[],flushing=false;
-function report(evt,o={}){ if(!S)return; Q.push(Object.assign({at:Date.now(),cls:S.cls,team:S.team,evt,secs:Math.round(elapsed()/1000)},o)); sv(KEYQ,Q); flush() }
-async function flush(){ if(flushing||!Q.length||!apiURL())return; flushing=true; const b=Q.slice(0,50); const j=await call({action:'events',events:b}); if(j&&j.ok){Q.splice(0,b.length);sv(KEYQ,Q)} flushing=false; const n=$('#net'); if(n)n.textContent=Q.length?('⚠ '+Q.length+' 筆紀錄待上傳'):'' }
-function pushState(){ if(!S||!apiURL())return; call({action:'state',cls:S.cls,team:S.team,color:S.color,seed:S.seed,pos:S.pos,passed:S.passed,seenCount:SEEN.size,tokens:S.tokens.length,bgood:S.bgood||0,hints:S.hints,wrongs:S.wrongs,penalty:S.penalty,secs:Math.round(elapsed()/1000),finished:!!S.finishedAt,startedAt:S.t0}) }
-setInterval(()=>{ if(S&&M&&!S.finishedAt)pushState(); flush() },15000); addEventListener('online',()=>{flush();if(S&&M)pushState()});
+  try{const r=await fetch(u,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(Object.assign({session:SET.session,dev:DEV},body)),signal:ctl?ctl.signal:undefined}); const j=await r.json(); if(j&&typeof j.session==='string')adoptSession(j.session); return j}catch(e){return null}finally{clearTimeout(tm)} }
+let Q=ld(KEYQ)||[],flushing=false,dbT=0,stateDirty=false;
+const showSess=()=>{const e=$('#sess'); if(e)e.textContent='場次：'+SET.session};
+/* 場次以後端為準：進行中的遊戲不重建 state / seed，只更新 SET.session 與畫面文字 */
+function adoptSession(s){ if(typeof s!=='string'||!s||s===SET.session)return; SET.session=s; sv(KEYSET,SET); showSess() }
+function oldApiBanner(on){ let b=$('#oldApi'); if(!on){if(b)b.remove();return} if(b)return; b=document.createElement('div'); b.id='oldApi'; b.style.cssText='position:fixed;top:'+(API_OVERRIDE?'22px':'0')+';left:0;right:0;z-index:299;background:#e65100;color:#fff;text-align:center;font:700 14px/22px sans-serif;padding:2px 8px'; b.textContent='後端還沒更新：請到 Apps Script → 管理部署作業 → 新版本'; document.body.appendChild(b) }
+/* GET 後端：取得目前場次並檢查 apiVersion；離線（fetch 失敗/逾時）不算舊後端 */
+async function syncSession(){ const u=apiURL(); if(!u)return; const ctl=typeof AbortController!=='undefined'?new AbortController():null, tm=ctl?setTimeout(()=>ctl.abort(),8000):0; let r;
+  try{ r=await fetch(u,{signal:ctl?ctl.signal:undefined}) }catch(e){ clearTimeout(tm); return }
+  let j=null; try{ j=await r.json() }catch(e){} finally{ clearTimeout(tm) }
+  oldApiBanner(!j||typeof j.apiVersion!=='number'||j.apiVersion<2);
+  if(j&&typeof j.session==='string')adoptSession(j.session) }
+const netTxt=()=>{const n=$('#net'); if(n)n.textContent=Q.length?('⚠ '+Q.length+' 筆紀錄待上傳'):''};
+function report(evt,o={}){ if(!S)return; Q.push(Object.assign({at:Date.now(),cls:S.cls,team:S.team,evt,secs:Math.round(elapsed()/1000)},o)); sv(KEYQ,Q); netTxt(); schedSync() }
+function schedSync(ms=5000){ if(!dbT)dbT=setTimeout(doSync,ms) }   // 5 秒防抖：第一筆事件後 5 秒內合併送出
+const stateBody=()=>({cls:S.cls,team:S.team,color:S.color,seed:S.seed,pos:S.pos,passed:S.passed,seenCount:SEEN.size,tokens:S.tokens.length,bgood:S.bgood||0,hints:S.hints,wrongs:S.wrongs,penalty:S.penalty,secs:Math.round(elapsed()/1000),finished:!!S.finishedAt,startedAt:S.t0});
+async function doSync(){ clearTimeout(dbT); dbT=0; if(flushing||!apiURL())return;
+  const withState=stateDirty&&!!S&&!!M, b=Q.slice(0,50); if(!withState&&!b.length)return; flushing=true;
+  try{ const body={action:'sync'}; if(withState)body.state=stateBody(); if(b.length)body.events=b;
+    const sent=SET.session, j=await call(body);
+    if(j&&j.staleSession){ await syncSession() }
+    else if(j&&j.ok){ Q.splice(0,b.length); sv(KEYQ,Q); if(j.session&&j.session!==sent){ if(withState)stateDirty=true; schedSync(0) } else { if(withState)stateDirty=false; if(Q.length)schedSync() } } }
+  finally{ flushing=false; netTxt() } }
+function pushState(){ if(!S||!apiURL())return; stateDirty=true; schedSync() }
+setInterval(()=>{ if(S&&M&&!S.finishedAt)stateDirty=true; doSync() },30000); addEventListener('online',()=>{ if(S&&M)stateDirty=true; syncSession().then(doSync) });
 
 /* ================= 聲音：雨聲、海浪聲（全部用程式即時合成，不需要音檔） ================= */
 const BGM_URL=''; // 想加背景音樂的話，把音樂檔（mp3）網址貼在這裡，會用很小的音量循環播放
 const RAIN_YT='psLQerXUxpk'; // 雨聲：YouTube 影片代碼（https://www.youtube.com/watch?v=psLQerXUxpk）。留空就只用程式合成的雨聲
-const SYNTH_RAIN=false; // true＝YouTube 連不上時，改用程式合成的雨聲墊底（聽起來較像沙沙雜訊）；false＝連不上就沒有雨聲
 const RAIN_VOL=45; // YouTube 雨聲音量 0–100，太大聲或太小聲改這裡
 const SND={ctx:null,on:ld('zhichuan-snd')!==false,master:null,brown:null,white:null,last:0,lastBump:0,dropT:0,bgm:null,force:false,yt:null,ytLoading:false,ytReady:false,ytOK:false,rainG:[]};
 function mkNoise(x,kind){ const n=x.sampleRate*3, b=x.createBuffer(1,n,x.sampleRate), d=b.getChannelData(0); let l=0;
@@ -343,19 +368,19 @@ function sndInit(){
     s1.connect(hp); hp.connect(lp); lp.connect(g1); g1.connect(SND.master); s1.start(0,Math.random()*2);
     const g2=loop(SND.white,'bandpass',2600,.7,.014), g3=loop(SND.brown,'lowpass',320,.5,.05);
     const lfo=x.createOscillator(), lg=x.createGain(); lfo.frequency.value=.13; lg.gain.value=.006; lfo.connect(lg); lg.connect(g2.gain); lfo.start();
-    SND.rainG=[[g1,.03],[g2,.014],[g3,.05],[lg,.006]]; synthRain(SND.ytOK?0:1);
+    SND.rainG=[[g1,.03],[g2,.014],[g3,.05],[lg,.006]]; if(SND.ytOK)synthRain(0);
     drip();
     if(BGM_URL){ SND.bgm=new Audio(BGM_URL); SND.bgm.loop=true; SND.bgm.volume=.22; SND.bgm.play().catch(()=>{}) }
     if(x.state==='suspended')x.resume();
   }catch(e){ SND.ctx=null }
 }
 function drip(){ clearTimeout(SND.dropT); if(!SND.ctx)return;
-  if(sndOK()&&SYNTH_RAIN&&!SND.ytOK){ try{ const x=SND.ctx, t=x.currentTime, o=x.createOscillator(), g=x.createGain(), pn=x.createStereoPanner?x.createStereoPanner():null;
+  if(sndOK()&&!SND.ytOK){ try{ const x=SND.ctx, t=x.currentTime, o=x.createOscillator(), g=x.createGain(), pn=x.createStereoPanner?x.createStereoPanner():null;
     o.type='sine'; o.frequency.setValueAtTime(1300+Math.random()*1900,t); g.gain.setValueAtTime(.0001,t); g.gain.exponentialRampToValueAtTime(.005+Math.random()*.004,t+.005); g.gain.exponentialRampToValueAtTime(.0001,t+.07);
     o.connect(g); if(pn){pn.pan.value=Math.random()*2-1; g.connect(pn); pn.connect(SND.master)} else g.connect(SND.master); o.start(t); o.stop(t+.09) }catch(e){} }
   SND.dropT=setTimeout(drip,150+Math.random()*450) }
 /* ===== 雨聲：用 YouTube 影片當背景（藏起來的播放器，只出聲音）。載入不到時，自動用上面程式合成的雨聲 ===== */
-function synthRain(m){ const x=SND.ctx; if(!x)return; if(!SYNTH_RAIN)m=0; SND.rainG.forEach(([g,b])=>{ try{ g.gain.cancelScheduledValues(0); g.gain.setValueAtTime(g.gain.value,x.currentTime); g.gain.linearRampToValueAtTime(b*m,x.currentTime+2) }catch(e){} }) }
+function synthRain(m){ const x=SND.ctx; if(!x)return; SND.rainG.forEach(([g,b])=>{ try{ g.gain.cancelScheduledValues(0); g.gain.setValueAtTime(g.gain.value,x.currentTime); g.gain.linearRampToValueAtTime(b*m,x.currentTime+2) }catch(e){} }) }
 function ytFail(){ SND.ytOK=false; synthRain(1); drip() }
 function ytInit(){
   if(!RAIN_YT||SND.ytLoading||!SND.on)return; SND.ytLoading=true;
@@ -498,7 +523,7 @@ function boat(ctx,cx,cy,r,col,me){
 
 /* ================= 門 / 題目 ================= */
 function openDoor(i){ if(EDIT){ rEditor(i,0,'close'); return } cur={door:i,step:0,wrong:0,lock:0,hint:'',st:{}}; renderStep() }
-function layer(html,wide){ let m=$('.modal'); if(!m){m=document.createElement('div');m.className='modal guard';document.body.appendChild(m); setTimeout(()=>m.classList.remove('guard'),700)} m.innerHTML=`<div class="card${wide?' wide':''}" id="puz">${html}</div>`; return m}
+function layer(html,wide){ let m=$('.modal'); if(!m){m=document.createElement('div');m.className='modal';document.body.appendChild(m)} m.innerHTML=`<div class="card${wide?' wide':''}" id="puz">${html}</div>`; return m}
 function closeModal(){const m=$('.modal'); if(m)m.remove()}
 function penalize(msg){S.wrongs++;S.penalty+=SET.penalty;cur.wrong++;sv(KEY,S);toast(msg+'，罰時 '+SET.penalty+' 秒','bad');const c=$('#puz');if(c){c.classList.remove('shake');void c.offsetWidth;c.classList.add('shake')}
   report('答錯',{room:DOORS[cur.door].name,step:cur.step+1,wrong:1,text:msg});
@@ -542,12 +567,7 @@ function rMatch(s){
     const bad=s.pairs.filter((p,i)=>st.v[i]!==p[1]).length;
     if(!bad) okBox('全部配對正確！',nextStep); else { penalize('有 '+bad+' 組配錯了'); document.querySelectorAll('.mrow').forEach((row,i)=>{ if(st.v[i]!==s.pairs[i][1]){row.querySelector('select').value='';st.v[i]=''} }) } };
 }
-function checkParallel(t,q){
-  const kw=((q||'').match(/仿照「(.)/)||[])[1];   // 題目寫「仿照「或……」」→ 只檢查句子裡有沒有三個「或」，不限定放在句首
-  if(kw){ const n=t.split(kw).length-1;
-    if(n<3) return '句子裡要有三個「'+kw+'」，例如：'+kw+'…，'+kw+'…，'+kw+'…。（目前有 '+n+' 個）';
-    if(t.replace(/\s/g,'').length<12) return '再多寫一點，把每個「'+kw+'」後面的畫面寫完整。';
-    return '' }
+function checkParallel(t){
   const cl=t.split(/[，,；;。.！!？?\n]/).map(x=>x.trim()).filter(x=>x.length>=4);
   if(cl.length<3) return '至少要有三個分句（用逗號分開，每句 4 字以上）。';
   const f={}; cl.forEach(c=>f[c[0]]=(f[c[0]]||0)+1);
@@ -558,25 +578,23 @@ function rWrite(s){
   const st=cur.st; layer(`${head()}<div class="qa">${esc(s.q)}</div><textarea id="tx" maxlength="120" placeholder="例：或…，或…，或…。">${esc(st.v||'')}</textarea>${st.msg?`<div class="badbox">${esc(st.msg)}</div>`:''}${foot(`<button class="btn primary" id="bChk">轉動鎖頭</button>`)}`); wireFoot();
   $('#tx').oninput=e=>st.v=e.target.value;
   $('#bChk').onclick=()=>{ if(locked()){toast('先冷靜一下','bad');return}
-    const m=checkParallel(st.v||'',s.q); if(m){ st.msg=m; penalize('還不是排比'); rWrite(s); return }
+    const m=checkParallel(st.v||''); if(m){ st.msg=m; penalize('還不是排比'); rWrite(s); return }
     report('排比句',{room:DOORS[cur.door].name,text:(st.v||'').slice(0,100)}); okBox('漂亮的排比句！',nextStep) };
 }
 function openBonus(k,i){
-  const q=M.bq[i]; let pick=-1;
-  layer(`<span class="badge">★ 加分題（選答，答對少算 15 秒，答錯不罰）</span><div class="qa">${esc(q.q)}</div>${q.o.map((t,j)=>`<button class="pick" data-j="${j}">${'ABCD'[j]}　${esc(t)}</button>`).join('')}<div class="actions" id="bAct"><button class="btn primary" id="bGo" disabled>先選一個答案</button><button class="btn" id="bSkip">先不答</button></div>`);
+  const q=M.bq[i]; layer(`<span class="badge">★ 加分題（選答，答對少算 15 秒，答錯不罰）</span><div class="qa">${esc(q.q)}</div>${q.o.map((t,j)=>`<button class="pick" data-j="${j}">${'ABCD'[j]}　${esc(t)}</button>`).join('')}<div class="actions"><button class="btn" id="bSkip">先不答</button></div>`);
   $('#bSkip').onclick=closeModal;
-  const opts=[...document.querySelectorAll('[data-j]')];
-  opts.forEach(b=>b.onclick=()=>{ if(S.bdone.includes(k))return; pick=+b.dataset.j; opts.forEach(x=>x.classList.toggle('sel',x===b)); const g=$('#bGo'); g.disabled=false; g.textContent='確定答 '+'ABCD'[pick] });
-  $('#bGo').onclick=()=>{ if(pick<0||S.bdone.includes(k))return; const good=pick===q.a;
+  document.querySelectorAll('[data-j]').forEach(b=>b.onclick=()=>{ const good=+b.dataset.j===q.a;
     S.bdone.push(k); if(good){S.bgood++;S.penalty-=15} sv(KEY,S); report('加分',{text:good?'答對':'答錯'});
-    opts.forEach(x=>{x.classList.add('off'); x.classList.remove('sel'); if(+x.dataset.j===q.a)x.classList.add('ok')});
-    $('#bAct').remove();
-    $('#puz').insertAdjacentHTML('beforeend',`<div class="${good?'okbox':'badbox'}">${good?'答對了！少算 15 秒。':'這題沒答對，沒關係，不扣時間。正確答案是 '+'ABCD'[q.a]+'。'}</div><div class="actions"><button class="btn primary" id="bOk">繼續探險</button></div>`); $('#bOk').onclick=closeModal; };
+    document.querySelectorAll('[data-j]').forEach(x=>{x.classList.add('off'); if(+x.dataset.j===q.a)x.classList.add('ok')});
+    $('#puz').insertAdjacentHTML('beforeend',`<div class="${good?'okbox':'badbox'}">${good?'答對了！少算 15 秒。':'這題沒答對，沒關係，不扣時間。正確答案是 '+'ABCD'[q.a]+'。'}</div><div class="actions"><button class="btn primary" id="bOk">繼續探險</button></div>`); $('#bSkip').disabled=true; $('#bOk').onclick=closeModal; });
 }
 
 /* ================= 老師：原地編輯（點文字就能改）、關卡編排 ================= */
 const KEYOV='zhichuan-maze-ov-v3', ORIG=JSON.stringify({v:3,doors:DOORS,bonus:BONUS,boat:BOAT_STEPS,video:DEFAULT_VIDEO});
 let TEACH=sessionStorage.getItem('zc-teach')==='1', EDIT=sessionStorage.getItem('zc-edit')==='1', saveT=0, ED=null;
+if(TEACH&&!teacherPin()){ TEACH=false; EDIT=false; sessionStorage.removeItem('zc-teach'); sessionStorage.removeItem('zc-edit') }   // 沒有密碼的舊老師分頁：不要拿空密碼去打後端
+const isAuthErr=j=>!!(j&&j.ok===false&&/密碼|過多/.test(j.error||''));
 const pack=()=>({v:3,doors:DOORS,bonus:BONUS,boat:BOAT_STEPS,video:SET.video});
 function unpack(o){
   if(!o||o.v!==3||!Array.isArray(o.doors)||o.doors.length!==DOORS.length||!o.doors.every(d=>d&&d.name&&Array.isArray(d.steps)&&d.steps.length)) return false;
@@ -589,7 +607,7 @@ function unpack(o){
 try{ unpack(ld(KEYOV)) }catch(e){}
 const setSt=t=>{const e=$('#tsave'); if(e)e.textContent=t};
 function dirty(){ clearTimeout(saveT); setSt('儲存中…'); saveT=setTimeout(async()=>{ sv(KEYOV,pack()); let m='已存在這台平板';
-  if(apiURL()){ const j=await call({action:'qsave',pin:SET.pin,data:pack()}); m=j&&j.ok?'✓ 已儲存，所有平板同步':'後端沒連上，只存在這台' } setSt(m) },500) }
+  if(apiURL()){ const j=await call({action:'qsave',pin:teacherPin(),data:pack()}); if(isAuthErr(j)){teacherAuthLost();m='已存在這台平板'} else m=j&&j.ok?'✓ 已儲存，所有平板同步':'後端沒連上，只存在這台' } setSt(m) },500) }
 async function pullOV(){ const j=await call({action:'qload'}); if(j&&j.ok&&j.data&&unpack(j.data)) sv(KEYOV,pack()) }
 const editBtn=()=>TEACH?'<button class="btn warn" id="bEdit">✎ 編輯這題</button>':'';
 function wireEdit(){ const b=$('#bEdit'); if(b)b.onclick=()=>rEditor(cur.door,cur.step,'step') }
@@ -615,7 +633,7 @@ function banner(){
   document.body.appendChild(b);
   $('#tEdit').onclick=()=>{EDIT=!EDIT;sessionStorage.setItem('zc-edit',EDIT?'1':'0');banner()};
   $('#tLay').onclick=()=>layoutScreen(null); $('#tPan').onclick=()=>panel();
-  $('#tOut').onclick=()=>{TEACH=false;EDIT=false;sessionStorage.removeItem('zc-teach');sessionStorage.removeItem('zc-edit');banner();closeModal()};
+  $('#tOut').onclick=()=>{TEACH=false;EDIT=false;sessionStorage.removeItem('zc-teach');sessionStorage.removeItem('zc-edit');sessionStorage.removeItem('zc-pin');banner();closeModal()};
 }
 function setTeach(){ TEACH=true; sessionStorage.setItem('zc-teach','1'); banner() }
 const newStep=t=>({mc:{t:'mc',q:'新的選擇題',o:['選項一','選項二','選項三','選項四'],a:0,h:''},order:{t:'order',q:'新的排序題：請依正確順序排列',items:['第一句','第二句','第三句'],h:''},match:{t:'match',q:'新的配對題',pairs:[['詞語一','意思一'],['詞語二','意思二']],extra:[],h:''},write:{t:'write',q:'新的寫作題：請寫一句排比句',h:''}})[t];
@@ -701,7 +719,7 @@ function rPhoto(){
   const st=cur.st; if(st.checks===undefined)st.checks=[false,false,false];
   const ok=st.img&&st.checks.every(Boolean), waiting=!!st.pid;
   layer(`<span class="badge">紙船之門</span><h2>照著影片，摺出你們的紙船</h2>
-   <p class="muted">每位組員各摺一艘，選最好的一艘拍照。</p><div class="hintbox"><b>怎麼過關：</b>① 看影片，每人摺一艘　② 拍照前的三項都打勾　③ 拍照並送出　④ 老師看了照片按「通過」，門就會自動打開。${SET.teacherCheck?'':'（目前不需要老師確認，送出就過關。）'}</div>
+   <p class="muted">每位組員各摺一艘，選最好的一艘拍照。老師確認照片後才會開門。</p>
    ${SET.video?`<div class="actions"><a class="btn primary" style="text-decoration:none;display:inline-flex;align-items:center" href="${esc(SET.video)}" target="_blank" rel="noopener">▶ 開啟摺紙船教學影片（新分頁）</a></div><p class="muted">看完影片再回到這一頁，不會遺失進度。</p>`:`<div class="novid">老師還沒有設定影片網址，請先照下面的文字步驟摺。</div>`}
    <details><summary>文字步驟（影片看不懂時用）</summary><ol>${BOAT_STEPS.map(x=>`<li>${esc(x)}</li>`).join('')}</ol></details>
    <div style="margin-top:8px"><b>拍照前先檢查：</b>
@@ -722,7 +740,8 @@ function rPhoto(){
 async function submitPhoto(){
   const st=cur.st, ph=ld(KEYPH)||[]; ph.push({t:Date.now(),cls:S.cls,team:S.team,img:st.img}); while(ph.length>10)ph.shift(); sv(KEYPH,ph); report('拍照',{room:'紙船之門',text:'已拍照'});
   const bs=$('#bSend'); bs.disabled=true; bs.textContent='上傳中…';
-  const res=apiURL()?await call({action:'photo',cls:S.cls,team:S.team,img:st.img},45000):null;
+  let res=apiURL()?await call({action:'photo',cls:S.cls,team:S.team,img:st.img},45000):null;
+  if(res&&res.staleSession){ await syncSession(); res=await call({action:'photo',cls:S.cls,team:S.team,img:st.img},45000) }
   if(!cur||cur.st!==st)return;
   if(res&&res.ok&&res.id){
     if(!SET.teacherCheck){ S.photo=true; sv(KEY,S); nextStep(); return }
@@ -732,28 +751,30 @@ async function submitPhoto(){
   st.msg=apiURL()?'照片沒有傳到後端（網路問題？），請老師直接在這台平板確認。':''; st.msgCls='badbox';
   rPhoto(); pinBox();
 }
-async function approveWithPin(pin,st){
-  if(st&&st.pid&&apiURL()){ const j=await call({action:'review',pin,id:st.pid,ok:true}); if(j&&j.ok)return true; if(j&&!j.ok){toast(j.error||'密碼不對','bad');return false} }
-  if(pin&&pin===SET.pin)return true; toast('密碼不對','bad'); return false }
+async function approveWithCode(code,st){
+  const j=await call({action:'approveLocal',cls:S.cls,team:S.team,code,id:(st&&st.pid)||undefined});
+  if(!j){toast('請連上網路再試','bad');return false}
+  if(j.ok)return true; toast(j.error||'審核碼不對','bad'); return false }
 function pinBox(){
   const a=$('#pinArea'); if(!a)return;
-  a.innerHTML=`<div class="hintbox">請老師看一下照片，輸入密碼確認。<div class="row" style="justify-content:flex-start"><input id="pin" type="password" inputmode="numeric" placeholder="老師密碼" style="font:inherit;padding:10px;border-radius:10px;border:2px solid #c3d5ee;width:150px"><button class="btn primary" id="bPin">確認通過</button></div></div>`;
+  a.innerHTML=`<div class="hintbox">請老師看一下照片，輸入審核碼（老師總覽上的 4 位數）確認。<div class="row" style="justify-content:flex-start"><input id="pin" type="text" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="審核碼" style="font:inherit;padding:10px;border-radius:10px;border:2px solid #c3d5ee;width:150px"><button class="btn primary" id="bPin">確認通過</button></div></div>`;
   $('#bSend').disabled=true; $('#bShot').disabled=true;
-  $('#bPin').onclick=async()=>{ if(await approveWithPin($('#pin').value.trim(),null)){S.photo=true;sv(KEY,S);report('老師確認',{room:'紙船之門',text:'本機'});nextStep()} };
+  $('#bPin').onclick=async()=>{ if(await approveWithCode($('#pin').value.trim(),null)){S.photo=true;sv(KEY,S);report('老師確認',{room:'紙船之門',text:'本機'});nextStep()} };
 }
 async function pollPhoto(){
   const st=cur&&cur.st; if(!st||st.polling)return; st.polling=true;
-  const a=$('#pinArea'); if(a) a.innerHTML=`<details><summary>老師就在旁邊？在這台平板確認</summary><div class="row" style="justify-content:flex-start"><input id="pin" type="password" inputmode="numeric" placeholder="老師密碼" style="font:inherit;padding:10px;border-radius:10px;border:2px solid #c3d5ee;width:150px"><button class="btn primary" id="bPin">確認通過</button></div></details>`;
-  const bp=$('#bPin'); if(bp)bp.onclick=async()=>{ if(await approveWithPin($('#pin').value.trim(),st)){st.polling=false;S.photo=true;sv(KEY,S);report('老師確認',{room:'紙船之門',text:'本機'});nextStep()} };
+  const a=$('#pinArea'); if(a) a.innerHTML=`<details><summary>老師就在旁邊？輸入審核碼（老師總覽上的 4 位數）在這台平板確認</summary><div class="row" style="justify-content:flex-start"><input id="pin" type="text" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="審核碼" style="font:inherit;padding:10px;border-radius:10px;border:2px solid #c3d5ee;width:150px"><button class="btn primary" id="bPin">確認通過</button></div></details>`;
+  const bp=$('#bPin'); if(bp)bp.onclick=async()=>{ if(await approveWithCode($('#pin').value.trim(),st)){st.polling=false;S.photo=true;sv(KEY,S);report('老師確認',{room:'紙船之門',text:'本機'});nextStep()} };
+  let dly=5000;
   const tick=async()=>{
     if(!cur||cur.st!==st||!st.polling)return;
     const j=await call({action:'photoStatus',id:st.pid});
     if(!cur||cur.st!==st||!st.polling)return;
     if(j&&j.ok&&j.status==='approved'){ st.polling=false; S.photo=true; sv(KEY,S); report('老師確認',{room:'紙船之門',text:'後台'}); nextStep(); return }
     if(j&&j.ok&&j.status==='rejected'){ st.polling=false; st.pid=''; st.img=''; st.msg='老師請你們重拍：'+(j.note||'紙船再摺得更穩、拍得更清楚一點')+'。'; st.msgCls='badbox'; rPhoto(); return }
-    setTimeout(tick,3000);
+    setTimeout(tick,dly); dly=Math.min(dly*1.5,15000);   // 狀態沒變：5 → 7.5 → 11.25 → 15 秒（上限）
   };
-  setTimeout(tick,1500);
+  setTimeout(tick,5000);
 }
 
 /* ================= 課文 / 老師 ================= */
@@ -763,40 +784,41 @@ function showText(){
   document.body.appendChild(d); $('#cl',d).onclick=()=>d.remove();
 }
 function teacher(){
-  const online=!!apiURL(), first=!online&&!SET.pin;
-  closeModal(); layer(`<h2>老師</h2><p class="muted">${first?'還沒連接後端：請先設定一組老師密碼（只存在這台平板）':'請輸入老師密碼'}</p><div class="row" style="justify-content:flex-start"><input id="pp" type="password" inputmode="numeric" autocomplete="off" style="font:inherit;padding:10px;border-radius:10px;border:2px solid #c3d5ee;width:160px"><button class="btn primary" id="go">${first?'設定並進入':'進入'}</button><button class="btn" id="x">取消</button></div>`);
-  $('#x').onclick=closeModal; $('#go').onclick=async()=>{ const pin=$('#pp').value.trim(); if(!pin){toast('請輸入密碼','bad');return} let ok=false;
-    if(online){ const j=await call({action:'auth',pin});
-      if(j&&!j.ok&&j.error&&/過多/.test(j.error)){toast(j.error,'bad');return}
-      if(j) ok=!!j.ok;
-      else if(SET.pin&&pin===SET.pin) ok=true; // 後端暫時連不上：只接受這台平板上次成功登入的密碼
-      else { toast('連不上後端，請檢查網路或後端網址（老師面板的「後端網址」）','bad'); return } }
-    else if(first){ if(pin.length<4){toast('密碼至少 4 碼','bad');return} ok=true }
-    else ok=(pin===SET.pin);
-    if(!ok){toast('密碼不對（要和後端 Code.gs 的 TEACHER_PIN 相同）','bad');return} SET.pin=pin; sv(KEYSET,SET); setTeach(); panel() };
+  if(!apiURL()){toast('連不上後端，無法進入老師模式','bad');return}
+  closeModal(); layer(`<h2>老師</h2><p class="muted">輸入密碼</p><div class="row" style="justify-content:flex-start"><input id="pp" type="password" inputmode="numeric" style="font:inherit;padding:10px;border-radius:10px;border:2px solid #c3d5ee;width:160px"><button class="btn primary" id="go">進入</button><button class="btn" id="x">取消</button></div>`);
+  $('#x').onclick=closeModal; $('#go').onclick=async()=>{ const pin=$('#pp').value.trim();
+    const j=await call({action:'auth',pin});
+    if(!j){toast('連不上後端，無法進入老師模式','bad');return}
+    if(!j.ok){toast(j.error||'密碼不對','bad');return}
+    try{sessionStorage.setItem('zc-pin',pin)}catch(e){} setTeach(); panel() };
   $('#pp').onkeydown=e=>{if(e.key==='Enter')$('#go').click()};
 }
 function panel(){
-  const ph=ld(KEYPH)||[];
+  const ph=ld(KEYPH)||[], ss0=SET.session;   // ss0：開面板時的場次，只有老師真的改過欄位才送 setSession
   layer(`<h2>老師面板</h2>
    <div class="actions"><button class="btn primary" id="bDash">即時總覽（各組進度與照片審核）</button><button class="btn" id="bPrev">預覽迷宮</button><button class="btn" id="bQs">預覽題目與答案</button></div>
    <div class="set" style="margin-top:12px">
-   <label>後端網址（Apps Script）<input type="text" id="sa" value="${esc(SET.api)}" placeholder="https://script.google.com/macros/s/…/exec"></label>
    <label>摺紙船影片連結<input type="text" id="sv" value="${esc(SET.video)}" placeholder="YouTube 或 .mp4 網址"></label>
    <label>紙船門要老師確認<input type="checkbox" id="sc" ${SET.teacherCheck?'checked':''} style="width:26px;height:26px"></label>
    <label>迷霧視野（格）<input type="number" id="sf" min="2" max="8" step=".2" value="${SET.fog}"></label>
    <label>答錯罰時（秒）<input type="number" id="sp" min="0" max="60" value="${SET.penalty}"></label>
    <label>基本提示次數<input type="number" id="sh" min="0" max="10" value="${SET.hints}"></label>
-   <label>場次代碼<input type="text" id="ss" value="${esc(SET.session)}"></label>
-   <label>老師密碼（要和後端 Code.gs 的 TEACHER_PIN 相同）<input type="password" id="sk" autocomplete="off" value="${esc(SET.pin)}"></label></div>
+   <label>場次代碼<input type="text" id="ss" value="${esc(SET.session)}"></label></div>
+   <p class="muted">老師密碼請在試算表選單「紙船迷宮 → 設定老師密碼」修改。</p>
    <p class="muted">這台平板上拍的照片（最近 10 張）：${ph.length?'':'還沒有'}</p><div class="gal">${ph.slice().reverse().map(p=>`<figure><img src="${p.img}" alt=""><figcaption>${esc(p.cls)} ${esc(p.team)}<br>${new Date(p.t).toLocaleTimeString('zh-TW')}</figcaption></figure>`).join('')}</div>
    <div class="actions"><button class="btn primary" id="sv2">儲存設定</button><button class="btn" id="skip">讓這組直接過目前的門</button><button class="btn" id="rs">清除這台的進度</button><button class="btn" id="x2">關閉</button></div>`,true);
-  const save=()=>{SET.api=$('#sa').value.trim();SET.video=$('#sv').value.trim();SET.teacherCheck=$('#sc').checked;SET.fog=+$('#sf').value||3.2;SET.penalty=+$('#sp').value;SET.hints=+$('#sh').value;SET.session=$('#ss').value.trim()||DEFAULT_SET.session;SET.pin=$('#sk').value.trim()||SET.pin;sv(KEYSET,SET)};
-  $('#sv2').onclick=()=>{save();toast('已儲存');closeModal()};
+  const save=async()=>{SET.video=$('#sv').value.trim();SET.teacherCheck=$('#sc').checked;SET.fog=+$('#sf').value||3.2;SET.penalty=+$('#sp').value;SET.hints=+$('#sh').value;sv(KEYSET,SET);
+    const ns=$('#ss').value.trim()||DEFAULT_SET.session; if(ns===ss0)return true;
+    if(!apiURL()){SET.session=ns;sv(KEYSET,SET);return true}
+    const j=await call({action:'setSession',pin:teacherPin(),dev:DEV,newSession:ns});
+    if(j&&j.ok){adoptSession(typeof j.session==='string'?j.session:ns);return true}
+    if(isAuthErr(j))teacherAuthLost(j.error); else toast('場次更新失敗：'+(j&&j.error||'連不上後端'),'bad');
+    const e=$('#ss'); if(e)e.value=SET.session; return false};
+  $('#sv2').onclick=async()=>{if(!await save())return;toast('已儲存');closeModal()};
   $('#x2').onclick=closeModal;
-  $('#bDash').onclick=()=>{save();closeModal();dashboard()};
-  $('#bPrev').onclick=()=>{save();previewMaze()};
-  $('#bQs').onclick=()=>{save();previewQs()};
+  $('#bDash').onclick=async()=>{if(!await save())return;closeModal();dashboard()};
+  $('#bPrev').onclick=async()=>{if(!await save())return;previewMaze()};
+  $('#bQs').onclick=async()=>{if(!await save())return;previewQs()};
   $('#rs').onclick=()=>{ if(!confirm('確定清除這台平板的進度？'))return; localStorage.removeItem(KEY);S=null;M=null;closeModal();location.reload()};
   $('#skip').onclick=()=>{ if(!S||!M){toast('目前沒有進行中的遊戲','bad');return} const n=Object.keys(M.doors).map(k=>M.doors[k]).find(i=>!S.passed.includes(i)); if(n===undefined)return; S.passed.push(n);sv(KEY,S);toast('已開 '+DOORS[n].name);closeModal()};
 }
@@ -833,35 +855,47 @@ function previewQs(){
   $('#pb').onclick=()=>panel();
 }
 /* 老師：即時總覽 */
-let dashTimer=0, dashData=null; const dashCache={}, IMGC={}, IMGF=new Set();
+function teacherAuthLost(msg){
+  ['zc-pin','zc-teach','zc-edit'].forEach(k=>sessionStorage.removeItem(k)); TEACH=false; EDIT=false; clearInterval(dashTimer);
+  const d=document.getElementById('dash'); if(d)d.remove(); banner(); toast(msg||'老師登入已失效，請重新輸入老師密碼','bad') }
+let dashTimer=0, dashData=null; const dashCache={}, IMGC={}, IMGF=new Set(), IMGX=new Set();
+const imgTag=(p,alt)=>IMGX.has(p.id)?'<div class="muted" style="color:#9fb9dd;padding:16px">照片載入失敗</div>':`<img data-id="${esc(p.id)}" src="${esc(IMGC[p.id]||'')}" alt="${esc(alt)}">`;
 function dashboard(){
   clearInterval(dashTimer); const d=document.createElement('div'); d.className='dash'; d.id='dash'; document.body.appendChild(d);
-  const close=()=>{clearInterval(dashTimer);d.remove()};
+  let codeUntil=0, codeTimer=0;   /* 審核碼預設收起；按鈕顯示 10 秒，輪詢重畫不會讓它自己再出現 */
+  const close=()=>{clearInterval(dashTimer);clearTimeout(codeTimer);codeUntil=0;d.remove()};
   const draw=()=>{
+    if(!document.getElementById('dash'))return;
     const j=dashData, teams=((j&&j.teams)||[]).slice(), photos=(j&&j.photos)||[], pend=photos.filter(p=>p.status==='pending'), done=photos.filter(p=>p.status!=='pending').slice(0,12);
-    const nowT=Date.now(), fin=teams.filter(t=>t.finished).length;
+    const nowT=(j&&j.now)||Date.now(), fin=teams.filter(t=>t.finished).length;
     teams.sort((a,b)=>(b.finished-a.finished)||((a.finished&&b.finished)?a.secs-b.secs:(b.passed.length-a.passed.length)));
-    d.innerHTML=`<div class="top"><h2>即時總覽</h2><span class="muted" style="color:#9fb9dd">${apiURL()?(j?(j.ok?'更新於 '+new Date().toLocaleTimeString('zh-TW'):'讀取失敗：'+esc(j.error||'')):'讀取中…'):'尚未設定後端網址（老師面板可貼上），目前只顯示這台平板的資料'}</span><span class="sp"></span><button class="btn sm" id="dR">重新整理</button><button class="btn sm" id="dX">關閉</button></div>
+    d.innerHTML=`<div class="top"><h2>即時總覽</h2><span class="muted" style="color:#9fb9dd">${apiURL()?(j?(j.ok?'更新於 '+new Date().toLocaleTimeString('zh-TW'):'讀取失敗：'+esc(j.error||'')):'讀取中…'):'連不上後端，目前只顯示這台平板的資料'}</span><span class="sp"></span><button class="btn sm" id="dR">重新整理</button><button class="btn sm" id="dX">關閉</button></div>
+     ${j&&j.ok&&j.approveCode?(Date.now()<codeUntil?`<div style="font-size:44px;font-weight:900;letter-spacing:2px;margin:6px 0">本節審核碼：${esc(j.approveCode)}</div>`:`<div style="margin:6px 0"><button class="btn sm" id="dC">顯示審核碼</button><span class="muted" style="color:#9fb9dd">　投影時請保持收起，顯示 10 秒後會自動收起</span></div>`):''}
      <div class="sum"><span>回報中的組別 ${teams.length}</span><span>已通關 ${fin}</span><span>等待確認的照片 ${pend.length}</span></div>
      <h3>紙船照片${pend.length?'（等你確認）':''}</h3>
-     ${pend.length?`<div class="pend">${pend.map(p=>`<figure><img data-id="${esc(p.id)}" data-url="${esc(p.url)}" src="${esc(IMGC[p.id]||'')}" alt="紙船照片"><figcaption><b>${esc(p.cls)} ${esc(p.team)}</b>　${new Date(p.time).toLocaleTimeString('zh-TW')}　<a href="${esc(p.open||p.url)}" target="_blank" rel="noopener" style="color:#89b9ea">開大圖</a></figcaption><div class="actions"><button class="btn sm good" data-ok="${esc(p.id)}">通過</button><button class="btn sm warn" data-no="${esc(p.id)}">退回重拍</button></div></figure>`).join('')}</div>`:'<p class="muted" style="color:#9fb9dd">目前沒有等待確認的照片。</p>'}
-     ${done.length?`<details style="background:transparent;border-color:#ffffff33;color:#c7d9f1"><summary>已處理的照片（最近 ${done.length} 張）</summary><div class="pend">${done.map(p=>`<figure><img data-id="${esc(p.id)}" data-url="${esc(p.url)}" src="${esc(IMGC[p.id]||'')}" alt=""><figcaption>${esc(p.cls)} ${esc(p.team)}　${p.status==='approved'?'✓ 通過':'✗ 退回'}</figcaption></figure>`).join('')}</div></details>`:''}
-     <h3>各組進度</h3><div class="teams">${teams.map((t,i)=>`<div class="tc"><div class="hd"><span class="dot" style="background:${esc(t.color)}"></span>${esc(t.cls)} ${esc(t.team)}<span class="st ${t.finished?'fin':(nowT-t.updated>60000?'stale':'')}">${t.finished?'已通關':(nowT-t.updated>60000?'已停止回報':'進行中')}</span></div>
+     ${pend.length?`<div class="pend">${pend.map(p=>`<figure>${imgTag(p,'紙船照片')}<figcaption><b>${esc(p.cls)} ${esc(p.team)}</b>　${new Date(p.time).toLocaleTimeString('zh-TW')}${p.open?`　<a href="${esc(p.open)}" target="_blank" rel="noopener" style="color:#89b9ea">開大圖</a>`:''}</figcaption><div class="actions"><button class="btn sm good" data-ok="${esc(p.id)}">通過</button><button class="btn sm warn" data-no="${esc(p.id)}">退回重拍</button></div></figure>`).join('')}</div>`:'<p class="muted" style="color:#9fb9dd">目前沒有等待確認的照片。</p>'}
+     ${done.length?`<details style="background:transparent;border-color:#ffffff33;color:#c7d9f1"><summary>已處理的照片（最近 ${done.length} 張）</summary><div class="pend">${done.map(p=>`<figure>${imgTag(p,'')}<figcaption>${esc(p.cls)} ${esc(p.team)}　${p.status==='approved'?'✓ 通過':'✗ 退回'}</figcaption></figure>`).join('')}</div></details>`:''}
+     <h3>各組進度</h3><div class="teams">${teams.map((t,i)=>`<div class="tc"><div class="hd"><span class="dot" style="background:${esc(t.color)}"></span>${esc(t.cls)} ${esc(t.team)}<span class="st ${t.finished?'fin':(nowT-t.updated>90000?'stale':'')}">${t.finished?'已通關':(nowT-t.updated>90000?'已停止回報':'進行中')}</span></div>
        <div class="pips">${Array.from({length:NEED},(_,k)=>`<i class="${k<t.passed.length?'on':''}"></i>`).join('')}</div><canvas data-t="${i}"></canvas>
        <div class="nums"><span>⏱ ${fmt(t.secs*1000)}</span><span>門 ${t.passed.length}/${NEED}</span><span>★ ${t.bgood}</span><span>提示 ${t.hints}</span><span>答錯 ${t.wrongs}</span><span>探索 ${Math.round(t.seenCount/(W*H)*100)}%</span></div></div>`).join('')||'<p class="muted" style="color:#9fb9dd">還沒有組別回報。</p>'}</div>`;
     $('#dX',d).onclick=close; $('#dR',d).onclick=pull;
+    const bc=$('#dC',d); if(bc)bc.onclick=()=>{codeUntil=Date.now()+10000; clearTimeout(codeTimer); codeTimer=setTimeout(()=>{codeUntil=0;draw()},10000); draw()};
     d.querySelectorAll('canvas[data-t]').forEach(cv=>{const t=teams[+cv.dataset.t]; const m=dashCache[t.seed]||(dashCache[t.seed]=makeMaze(t.seed)); drawFull(cv,m,8,{pos:t.pos,color:t.color,passed:t.passed})});
     d.querySelectorAll('img[data-id]').forEach(im=>{ const id=im.dataset.id; if(im.getAttribute('src')||IMGF.has(id))return; IMGF.add(id);
-      call({action:'photoImg',pin:SET.pin,id},40000).then(j=>{ IMGF.delete(id); IMGC[id]=(j&&j.ok&&j.img)?j.img:im.dataset.url; document.querySelectorAll('img[data-id="'+id+'"]').forEach(x=>x.src=IMGC[id]) }) });
+      call({action:'photoImg',pin:teacherPin(),id},40000).then(j=>{ IMGF.delete(id);
+        if(isAuthErr(j)){teacherAuthLost();return}
+        if(j&&j.ok&&j.img){ IMGC[id]=j.img; document.querySelectorAll('img[data-id="'+id+'"]').forEach(x=>x.src=IMGC[id]) }
+        else { IMGX.add(id); document.querySelectorAll('img[data-id="'+id+'"]').forEach(x=>{const s=document.createElement('div');s.className='muted';s.style.cssText='color:#9fb9dd;padding:16px';s.textContent='照片載入失敗';x.replaceWith(s)}) } }) });
     d.querySelectorAll('[data-ok]').forEach(b=>b.onclick=()=>review(b.dataset.ok,true));
     d.querySelectorAll('[data-no]').forEach(b=>b.onclick=()=>{const note=prompt('退回原因（會顯示給學生看）','紙船站不穩，再摺一次並拍清楚'); if(note!==null)review(b.dataset.no,false,note)});
   };
-  async function review(id,ok,note){ const j=await call({action:'review',pin:SET.pin,id,ok,note:note||''}); if(!j||!j.ok){toast('送出失敗：'+(j&&j.error||'連不上後端'),'bad');return} toast(ok?'已通過':'已退回'); pull() }
+  async function review(id,ok,note){ const j=await call({action:'review',pin:teacherPin(),id,ok,note:note||''}); if(isAuthErr(j)){teacherAuthLost();return} if(!j||!j.ok){toast('送出失敗：'+(j&&j.error||'連不上後端'),'bad');return} toast(ok?'已通過':'已退回'); pull() }
   async function pull(){
+    if(!document.getElementById('dash'))return;
     if(!apiURL()){ dashData={ok:true,teams:S?[{cls:S.cls,team:S.team,color:S.color,seed:S.seed,pos:S.pos,passed:S.passed,seenCount:SEEN.size,bgood:S.bgood||0,hints:S.hints,wrongs:S.wrongs,secs:Math.round(elapsed()/1000),finished:!!S.finishedAt,updated:Date.now()}]:[],photos:[]}; draw(); return }
-    const j=await call({action:'dash',pin:SET.pin}); dashData=j||{ok:false,error:'連不上後端'}; draw();
+    const j=await call({action:'dash',pin:teacherPin()}); if(isAuthErr(j)){teacherAuthLost();return} if(!document.getElementById('dash'))return; dashData=j||{ok:false,error:'連不上後端'}; draw();
   }
-  draw(); pull(); dashTimer=setInterval(()=>{ if(!document.getElementById('dash'))clearInterval(dashTimer); else pull() },5000);
+  draw(); pull(); dashTimer=setInterval(()=>{ if(!document.getElementById('dash'))clearInterval(dashTimer); else if(!document.hidden)pull() },10000);
 }
 function finish(){
   S.finishedAt=Date.now(); sv(KEY,S); cancelAnimationFrame(raf); const t=fmt(elapsed());
@@ -875,7 +909,7 @@ function finish(){
 }
 window.__snd={SND,mkNoise,wave,bump,swash,sndInit,setSnd,ytInit,ytFail};
 window.__g={get S(){return S},get M(){return M},DOORS,get cur(){return cur},solve,makeMaze,W,H};
-showTitle(); banner(); if(Q.length)flush(); pullOV();
+(async()=>{ try{await syncSession()}catch(e){} showSess(); showTitle(); banner(); netTxt(); if(Q.length)doSync(); pullOV() })();
 </script>
 </body>
 </html>
