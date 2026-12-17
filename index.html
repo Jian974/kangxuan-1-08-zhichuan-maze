@@ -43,7 +43,9 @@ button:focus-visible,textarea:focus-visible,input:focus-visible,select:focus-vis
 .mazewrap{display:flex;flex-direction:column;align-items:center;gap:12px}
 .cvbox{position:relative;line-height:0}
 canvas#mz{border-radius:16px;box-shadow:0 12px 30px #0008;background:#0d1a33;touch-action:none}
-canvas#mm{position:absolute;right:10px;bottom:10px;border-radius:10px;border:2px solid #ffffff66;background:#0d1a33cc}
+canvas#mm{border-radius:12px;border:2px solid #ffffff66;background:#0d1a33;display:block}
+.ctrl{display:flex;gap:22px;align-items:center;justify-content:center;flex-wrap:wrap}
+.mmbox{display:flex;flex-direction:column;align-items:center;gap:4px;color:var(--paper);font-size:15px}
 .status{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;color:var(--paper);font-size:17px}
 .status span{background:#ffffff14;border-radius:999px;padding:4px 14px}
 .pad{display:grid;grid-template-columns:repeat(3,76px);grid-template-rows:repeat(2,76px);gap:8px}
@@ -119,8 +121,16 @@ details summary{font-weight:700;cursor:pointer;min-height:40px;display:flex;alig
 .pend figcaption{font-size:16px;margin:6px 0}
 .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:16px;color:var(--soft);margin:8px 0}
 .qv{font-size:17px}.qv h4{margin:14px 0 4px;font-size:20px}.qv .a{color:var(--good);font-weight:700}
-.ce{outline:2px dashed #e5484d88;border-radius:6px;padding:1px 6px;min-width:1.6em;display:inline-block;cursor:text;word-break:break-word}
-.ce:focus{background:#fff8d6;outline:2px solid #e5484d}.ce:empty:before{content:attr(data-ph);color:#98a6bf}
+.ce{outline:none;border:2px solid #9db6d8;background:#fff;border-radius:10px;padding:4px 10px;min-width:1.6em;display:inline-block;cursor:text;word-break:break-word;font-weight:500}
+.ce:hover{border-color:var(--b1)}
+.ce:focus{background:#fff8d6;border-color:#e5484d;box-shadow:0 0 0 3px #e5484d33}.ce:empty:before{content:attr(data-ph);color:#98a6bf}
+.fld{margin:12px 0}.fld .ce{display:block;width:100%;font-size:19px}
+.flab{font-size:15px;font-weight:700;color:var(--soft);margin:12px 0 5px}.flab:before{content:"✎ ";color:#e5484d}
+.flab small{font-weight:400;color:#7a89a6;margin-left:6px}
+.fgrid{display:grid;grid-template-columns:1fr 150px;gap:12px;align-items:end}
+.fcols{display:grid;grid-template-columns:1fr 24px 1fr 44px;gap:8px;font-size:14px;font-weight:700;color:var(--soft);margin-top:8px}
+.modal.guard .card{pointer-events:none}
+.pick.sel{outline:4px solid var(--b1);background:#e4eefc}
 #tbar{position:fixed;top:0;left:0;right:0;z-index:95;height:54px;display:flex;gap:10px;align-items:center;padding:0 14px;background:#25396a;color:#fff;box-shadow:0 4px 14px #0008;overflow-x:auto;white-space:nowrap}
 #tbar.on{background:#8c2a30}#tbar .muted{color:#dbe9f8;font-size:15px}
 .erow{display:flex;gap:8px;align-items:center;margin:8px 0}.erow .ce{flex:1;font-size:19px}.erow .ltr{font-weight:700;color:var(--soft)}
@@ -223,7 +233,7 @@ const DOORS=[
   {t:'mc',q:'「或者乾脆是曹操的戰艦—首尾相連」，作者想形容什麼？',o:['孩子們像曹操一樣會打仗','紙船一艘接一艘首尾相連的樣子','紙船的做工像戰艦一樣精細','雨下得像赤壁之戰一樣大'],a:1,h:'看注釋⑪：曹操的戰船一艘艘連結在一起。'}]},
  {id:'rh2',name:'排比之門',icon:'比',steps:[
   {t:'mc',q:'下列哪一句使用了「排比」修辭？',o:['或列隊而出，或千里單騎，或比肩齊步，或互相追逐','母親摺船給孩子，讓孩子在雨天裡也有笑聲','屋頂上的雨水滴落下來，在簷下匯成一道水流','童年舊事，歷歷在目'],a:0,h:'排比＝結構相似的句子接二連三。找重複出現的字。'},
-  {t:'write',q:'最後一道鎖：仿照「或……，或……，或……」，寫一句描寫雨天的排比句（至少三個分句，句型要像）。',h:'例：或…，或…，或…。每個分句開頭用同一個字。'}]},
+  {t:'write',q:'最後一道鎖：仿照「或……，或……，或……」，寫一句描寫雨天的排比句（至少三個分句，每個分句裡都要有「或」）。',h:'例：窗外的雨或急或緩，或大或小，或輕輕敲著屋簷。第一句可以先寫主詞，每個分句裡都要有「或」。'}]},
  {id:'mean',name:'文意之門',icon:'意',steps:[
   {t:'mc',q:'作者說紙船讓他幼時的雨天時光有什麼感覺？',o:['特別顯得亮麗充實，讓人眷戀','總是無聊而且令人害怕','只剩下泥濘和煩惱','過得和平常晴天沒有差別'],a:0,h:'第二段：「使我幼時的雨天時光，特別顯得……」'},
   {t:'mc',q:'作者描寫「低矮簡陋的農舍，簷下無排水溝，庭院未鋪柏油」，最主要是在說明什麼？',o:['農舍很大，所以紙船可以玩得很遠','環境簡陋，一下雨簷下才會形成水流，也才有玩紙船的水道','作者不喜歡自己住的地方','母親常常打掃庭院'],a:1,h:'看第三段：一下雨，便泥濘不堪；水在簷下匯成一道水流。'},
@@ -444,11 +454,12 @@ function startGame(){
   $('#vTitle').classList.add('hide'); const dc=$('#deco'); if(dc)dc.style.display='none'; const g=$('#vGame'); g.classList.remove('hide');
   g.innerHTML=`<div class="bar"><div class="t"><span class="dot" style="background:${S.color}"></span>${esc(S.cls)} ${esc(S.team)}</div>
     <button class="chip" id="bText">📖 課文</button><button class="chip sndbtn" id="bSnd">${sndLabel()}</button><div class="chip time" id="tm">00:00</div><button class="chip" id="bTch">老師</button></div>
-   <div class="mazewrap"><div class="cvbox"><canvas id="mz"></canvas><canvas id="mm" width="${W*4}" height="${H*4}"></canvas></div>
+   <div class="mazewrap"><div class="cvbox"><canvas id="mz"></canvas></div>
    <div class="status" id="st"></div>
-   <div class="pad"><button class="u" data-d="0" aria-label="上">▲</button><button class="l" data-d="3" aria-label="左">◀</button><button class="d" data-d="2" aria-label="下">▼</button><button class="r" data-d="1" aria-label="右">▶</button></div></div>`;
+   <div class="ctrl"><div class="mmbox"><canvas id="mm" width="${W*6}" height="${H*6}"></canvas><span>小地圖：綠色「家」是出口</span></div>
+   <div class="pad"><button class="u" data-d="0" aria-label="上">▲</button><button class="l" data-d="3" aria-label="左">◀</button><button class="d" data-d="2" aria-label="下">▼</button><button class="r" data-d="1" aria-label="右">▶</button></div></div></div>`;
   $('#bText').onclick=showText; $('#bTch').onclick=teacher; $('#bSnd').onclick=()=>setSnd(!SND.on);
-  const cv=$('#mz'); const fit=()=>{const cw=Math.min($('#app').clientWidth-32,(innerHeight-330)*VW/VH); const wpx=Math.max(300,cw), hpx=wpx*VH/VW, d=devicePixelRatio||1; cv.style.width=wpx+'px';cv.style.height=hpx+'px';cv.width=wpx*d;cv.height=hpx*d; const mm=$('#mm'); mm.style.width=Math.round(wpx*.24)+'px'; mm.style.height=Math.round(wpx*.24*H/W)+'px'};
+  const cv=$('#mz'); const fit=()=>{const cw=Math.min($('#app').clientWidth-32,(innerHeight-330)*VW/VH); const wpx=Math.max(300,cw), hpx=wpx*VH/VW, d=devicePixelRatio||1; cv.style.width=wpx+'px';cv.style.height=hpx+'px';cv.width=wpx*d;cv.height=hpx*d; const mm=$('#mm'); const mw=Math.round(Math.max(190,Math.min(320,wpx*.42,innerWidth-40))); mm.style.width=mw+'px'; mm.style.height=Math.round(mw*H/W)+'px'};
   fit(); addEventListener('resize',fit);
   g.querySelectorAll('.pad button').forEach(b=>{
     const go=()=>move(+b.dataset.d);
@@ -500,11 +511,13 @@ function loop(){
   raf=requestAnimationFrame(loop);
 }
 function rr(ctx,x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath()}
-function drawMini(){const mm=$('#mm'); if(!mm)return; const c=mm.getContext('2d'), u=4; c.clearRect(0,0,mm.width,mm.height);
-  c.fillStyle='#89b9ea'; c.globalAlpha=.85; SEEN.forEach(k=>{const [x,y]=k.split(',').map(Number); c.fillRect(x*u,y*u,u,u)});
+function drawMini(){const mm=$('#mm'); if(!mm)return; const c=mm.getContext('2d'), u=6; c.clearRect(0,0,mm.width,mm.height);
+  c.fillStyle='#89b9ea'; c.globalAlpha=.9; SEEN.forEach(k=>{const [x,y]=k.split(',').map(Number); c.fillRect(x*u,y*u,u,u)});
   c.globalAlpha=1; for(const k in M.doors){ if(SEEN.has(k)&&!S.passed.includes(M.doors[k])){const [x,y]=k.split(',').map(Number); c.fillStyle='#ffffff'; c.fillRect(x*u-1,y*u-1,u+2,u+2)}}
-  c.fillStyle='#2f9e6e'; c.fillRect((W-1)*u,(H-1)*u,u,u);
-  c.fillStyle=S.color; c.strokeStyle='#fff'; c.lineWidth=1.5; c.beginPath(); c.arc(S.pos[0]*u+u/2,S.pos[1]*u+u/2,4,0,7); c.fill(); c.stroke()}
+  // 出口：不管走過沒有都畫出來，畫大一點、加白框和「家」字，一眼就看得到
+  const ex=(W-1)*u, ey=(H-1)*u, es=u*4; c.fillStyle='#2f9e6e'; c.strokeStyle='#fff'; c.lineWidth=2; c.fillRect(ex+u-es,ey+u-es,es,es); c.strokeRect(ex+u-es+1,ey+u-es+1,es-2,es-2);
+  c.fillStyle='#fff'; c.font='900 17px serif'; c.textAlign='center'; c.textBaseline='middle'; c.fillText('家',ex+u-es/2,ey+u-es/2+1);
+  c.fillStyle=S.color; c.strokeStyle='#fff'; c.lineWidth=2; c.beginPath(); c.arc(S.pos[0]*u+u/2,S.pos[1]*u+u/2,5.5,0,7); c.fill(); c.stroke()}
 function shade(col,dl,ds){const m=/hsl\((\d+(?:\.\d+)?) (\d+)% (\d+)%\)/.exec(col); if(!m)return col; const c=(v,d)=>Math.max(0,Math.min(100,+v+d)); return `hsl(${m[1]} ${c(m[2],ds||0)}% ${c(m[3],dl)}%)`}
 /* 摺紙船：參考圖樣，扁平色塊＋摺痕。左半亮、右半暗，船帆是一個大三角形，船身是梯形 */
 function boat(ctx,cx,cy,r,col,me){
@@ -523,7 +536,7 @@ function boat(ctx,cx,cy,r,col,me){
 
 /* ================= 門 / 題目 ================= */
 function openDoor(i){ if(EDIT){ rEditor(i,0,'close'); return } cur={door:i,step:0,wrong:0,lock:0,hint:'',st:{}}; renderStep() }
-function layer(html,wide){ let m=$('.modal'); if(!m){m=document.createElement('div');m.className='modal';document.body.appendChild(m)} m.innerHTML=`<div class="card${wide?' wide':''}" id="puz">${html}</div>`; return m}
+function layer(html,wide){ let m=$('.modal'); if(!m){m=document.createElement('div');m.className='modal guard';document.body.appendChild(m); setTimeout(()=>m.classList.remove('guard'),700)} m.innerHTML=`<div class="card${wide?' wide':''}" id="puz">${html}</div>`; return m}
 function closeModal(){const m=$('.modal'); if(m)m.remove()}
 function penalize(msg){S.wrongs++;S.penalty+=SET.penalty;cur.wrong++;sv(KEY,S);toast(msg+'，罰時 '+SET.penalty+' 秒','bad');const c=$('#puz');if(c){c.classList.remove('shake');void c.offsetWidth;c.classList.add('shake')}
   report('答錯',{room:DOORS[cur.door].name,step:cur.step+1,wrong:1,text:msg});
@@ -567,7 +580,12 @@ function rMatch(s){
     const bad=s.pairs.filter((p,i)=>st.v[i]!==p[1]).length;
     if(!bad) okBox('全部配對正確！',nextStep); else { penalize('有 '+bad+' 組配錯了'); document.querySelectorAll('.mrow').forEach((row,i)=>{ if(st.v[i]!==s.pairs[i][1]){row.querySelector('select').value='';st.v[i]=''} }) } };
 }
-function checkParallel(t){
+function checkParallel(t,q){
+  const kw=((q||'').match(/仿照「(.)/)||[])[1];   // 題目寫「仿照「或……」」→ 至少三個分句，每個分句裡都要有「或」（位置不限，第一句可以先寫主詞）
+  if(kw){ const cls=t.split(/[，,；;。.！!？?\n]/).map(x=>x.trim()).filter(Boolean), n=cls.filter(c=>c.includes(kw)).length;
+    if(n<3) return '要有三個分句，而且每個分句裡都要有「'+kw+'」（用逗號分開），例如：窗外的雨'+kw+'急'+kw+'緩，'+kw+'大'+kw+'小，'+kw+'輕輕敲著屋簷。（目前有 '+n+' 個分句有「'+kw+'」）';
+    if(t.replace(/\s/g,'').length<12) return '再多寫一點，把每個分句的畫面寫完整。';
+    return '' }
   const cl=t.split(/[，,；;。.！!？?\n]/).map(x=>x.trim()).filter(x=>x.length>=4);
   if(cl.length<3) return '至少要有三個分句（用逗號分開，每句 4 字以上）。';
   const f={}; cl.forEach(c=>f[c[0]]=(f[c[0]]||0)+1);
@@ -578,16 +596,20 @@ function rWrite(s){
   const st=cur.st; layer(`${head()}<div class="qa">${esc(s.q)}</div><textarea id="tx" maxlength="120" placeholder="例：或…，或…，或…。">${esc(st.v||'')}</textarea>${st.msg?`<div class="badbox">${esc(st.msg)}</div>`:''}${foot(`<button class="btn primary" id="bChk">轉動鎖頭</button>`)}`); wireFoot();
   $('#tx').oninput=e=>st.v=e.target.value;
   $('#bChk').onclick=()=>{ if(locked()){toast('先冷靜一下','bad');return}
-    const m=checkParallel(st.v||''); if(m){ st.msg=m; penalize('還不是排比'); rWrite(s); return }
+    const m=checkParallel(st.v||'',s.q); if(m){ st.msg=m; penalize('還不是排比'); rWrite(s); return }
     report('排比句',{room:DOORS[cur.door].name,text:(st.v||'').slice(0,100)}); okBox('漂亮的排比句！',nextStep) };
 }
 function openBonus(k,i){
-  const q=M.bq[i]; layer(`<span class="badge">★ 加分題（選答，答對少算 15 秒，答錯不罰）</span><div class="qa">${esc(q.q)}</div>${q.o.map((t,j)=>`<button class="pick" data-j="${j}">${'ABCD'[j]}　${esc(t)}</button>`).join('')}<div class="actions"><button class="btn" id="bSkip">先不答</button></div>`);
+  const q=M.bq[i]; let pick=-1;
+  layer(`<span class="badge">★ 加分題（選答，答對少算 15 秒，答錯不罰）</span><div class="qa">${esc(q.q)}</div>${q.o.map((t,j)=>`<button class="pick" data-j="${j}">${'ABCD'[j]}　${esc(t)}</button>`).join('')}<div class="actions" id="bAct"><button class="btn primary" id="bGo" disabled>先選一個答案</button><button class="btn" id="bSkip">先不答</button></div>`);
   $('#bSkip').onclick=closeModal;
-  document.querySelectorAll('[data-j]').forEach(b=>b.onclick=()=>{ const good=+b.dataset.j===q.a;
+  const opts=[...document.querySelectorAll('[data-j]')];
+  opts.forEach(b=>b.onclick=()=>{ if(S.bdone.includes(k))return; pick=+b.dataset.j; opts.forEach(x=>x.classList.toggle('sel',x===b)); const g=$('#bGo'); g.disabled=false; g.textContent='確定答 '+'ABCD'[pick] });
+  $('#bGo').onclick=()=>{ if(pick<0||S.bdone.includes(k))return; const good=pick===q.a;
     S.bdone.push(k); if(good){S.bgood++;S.penalty-=15} sv(KEY,S); report('加分',{text:good?'答對':'答錯'});
-    document.querySelectorAll('[data-j]').forEach(x=>{x.classList.add('off'); if(+x.dataset.j===q.a)x.classList.add('ok')});
-    $('#puz').insertAdjacentHTML('beforeend',`<div class="${good?'okbox':'badbox'}">${good?'答對了！少算 15 秒。':'這題沒答對，沒關係，不扣時間。正確答案是 '+'ABCD'[q.a]+'。'}</div><div class="actions"><button class="btn primary" id="bOk">繼續探險</button></div>`); $('#bSkip').disabled=true; $('#bOk').onclick=closeModal; });
+    opts.forEach(x=>{x.classList.add('off'); x.classList.remove('sel'); if(+x.dataset.j===q.a)x.classList.add('ok')});
+    $('#bAct').remove();
+    $('#puz').insertAdjacentHTML('beforeend',`<div class="${good?'okbox':'badbox'}">${good?'答對了！少算 15 秒。':'這題沒答對，沒關係，不扣時間。正確答案是 '+'ABCD'[q.a]+'。'}</div><div class="actions"><button class="btn primary" id="bOk">繼續探險</button></div>`); $('#bOk').onclick=closeModal; };
 }
 
 /* ================= 老師：原地編輯（點文字就能改）、關卡編排 ================= */
@@ -605,13 +627,14 @@ function unpack(o){
   if(o.video&&typeof o.video==='string'&&!q){SET.video=o.video;sv(KEYSET,SET)}
   return true }
 try{ unpack(ld(KEYOV)) }catch(e){}
-const setSt=t=>{const e=$('#tsave'); if(e)e.textContent=t};
+const setSt=t=>{['#tsave','#tsave2'].forEach(q=>{const e=$(q); if(e)e.textContent=t})};
 function dirty(){ clearTimeout(saveT); setSt('儲存中…'); saveT=setTimeout(async()=>{ sv(KEYOV,pack()); let m='已存在這台平板';
   if(apiURL()){ const j=await call({action:'qsave',pin:teacherPin(),data:pack()}); if(isAuthErr(j)){teacherAuthLost();m='已存在這台平板'} else m=j&&j.ok?'✓ 已儲存，所有平板同步':'後端沒連上，只存在這台' } setSt(m) },500) }
 async function pullOV(){ const j=await call({action:'qload'}); if(j&&j.ok&&j.data&&unpack(j.data)) sv(KEYOV,pack()) }
 const editBtn=()=>TEACH?'<button class="btn warn" id="bEdit">✎ 編輯這題</button>':'';
 function wireEdit(){ const b=$('#bEdit'); if(b)b.onclick=()=>rEditor(cur.door,cur.step,'step') }
 const TYPES={mc:'選擇題',order:'排序題',match:'配對題',write:'寫作題',photo:'摺紙船＋拍照'};
+const fld=(label,inner,note)=>`<div class="fld"><div class="flab">${label}${note?`<small>${note}</small>`:''}</div>${inner}</div>`;
 const ce=(o,path,text,ph)=>`<span class="ce" contenteditable="true" spellcheck="false" data-o="${o}" data-p="${path}" data-ph="${esc(ph||'點這裡輸入')}">${esc(text)}</span>`;
 function resolve(o){ if(o[0]==='D')return DOORS[+o.slice(1)]; if(o[0]==='S'){const [d,i]=o.slice(1).split(':');return DOORS[+d].steps[+i]} if(o[0]==='B'&&o!=='BS')return BONUS[+o.slice(1)]; if(o==='BS')return BOAT_STEPS; return null }
 function bindCE(root){
@@ -637,23 +660,23 @@ function banner(){
 }
 function setTeach(){ TEACH=true; sessionStorage.setItem('zc-teach','1'); banner() }
 const newStep=t=>({mc:{t:'mc',q:'新的選擇題',o:['選項一','選項二','選項三','選項四'],a:0,h:''},order:{t:'order',q:'新的排序題：請依正確順序排列',items:['第一句','第二句','第三句'],h:''},match:{t:'match',q:'新的配對題',pairs:[['詞語一','意思一'],['詞語二','意思二']],extra:[],h:''},write:{t:'write',q:'新的寫作題：請寫一句排比句',h:''}})[t];
-function boatBody(){ return `<label class="muted">摺紙船影片連結</label><input id="eV" value="${esc(SET.video)}" style="font:inherit;padding:8px;border-radius:10px;border:2px solid #c3d5ee;width:100%" placeholder="貼上 YouTube 連結">
-  <p class="muted" style="margin-top:12px">文字步驟（影片看不懂時才會用到，點文字直接改）</p>
-  ${BOAT_STEPS.map((t,i)=>`<div class="erow"><span class="ltr">${i+1}.</span>${ce('BS',String(i),t)}<button class="btn sm" data-act="bsdel" data-i="${i}">✕</button></div>`).join('')}<button class="btn sm" data-act="bsadd">＋新增步驟</button>` }
+function boatBody(){ return `<div class="flab">摺紙船影片連結<small>貼上 YouTube 網址，學生按按鈕會在新分頁開啟</small></div><input id="eV" value="${esc(SET.video)}" style="font:inherit;padding:8px;border-radius:10px;border:2px solid #c3d5ee;width:100%" placeholder="貼上 YouTube 連結">
+  <div class="flab">文字步驟<small>影片看不懂時才會用到，點框框直接改</small></div>
+  ${BOAT_STEPS.map((t,i)=>`<div class="erow"><span class="ltr">第 ${i+1} 步</span>${ce('BS',String(i),t)}<button class="btn sm" data-act="bsdel" data-i="${i}" aria-label="刪除這一步">✕</button></div>`).join('')}<button class="btn sm" data-act="bsadd">＋新增步驟</button>` }
 function rEditor(di,si,ret){
   const d=DOORS[di], n=d.steps.length; si=Math.max(0,Math.min(n-1,si)); ED={di,si,ret}; const st=d.steps[si], O='S'+di+':'+si; let body='';
   if(st.t==='photo') body=boatBody();
   else{
-    body=`<div class="qa">${ce(O,'q',st.q)}</div>`;
-    if(st.t==='mc') body+=st.o.map((t,i)=>`<div class="erow"><button class="btn sm ${st.a===i?'good':''}" data-act="ans" data-i="${i}">${st.a===i?'✓ 正解':'設為正解'}</button><span class="ltr">${'ABCDEF'[i]}</span>${ce(O,'o.'+i,t)}<button class="btn sm" data-act="delo" data-i="${i}">✕</button></div>`).join('')+(st.o.length<6?'<button class="btn sm" data-act="addo">＋新增選項</button>':'');
-    if(st.t==='match') body+='<p class="muted">每一列：左邊的詞語、右邊的意思（學生會看到右邊多一個陷阱選項）</p>'+st.pairs.map((p,i)=>`<div class="erow">${ce(O,'pairs.'+i+'.0',p[0])}<span>→</span>${ce(O,'pairs.'+i+'.1',p[1])}<button class="btn sm" data-act="delp" data-i="${i}">✕</button></div>`).join('')+'<button class="btn sm" data-act="addp">＋新增配對</button><p class="muted" style="margin-top:10px">陷阱選項（沒有配對的多餘答案）</p>'+(st.extra||[]).map((p,i)=>`<div class="erow">${ce(O,'extra.'+i,p)}<button class="btn sm" data-act="delx" data-i="${i}">✕</button></div>`).join('')+'<button class="btn sm" data-act="addx">＋新增陷阱選項</button>';
-    if(st.t==='order') body+='<p class="muted">由上到下就是正確順序（學生看到的是打亂的）</p>'+st.items.map((t,i)=>`<div class="erow"><span class="ltr">${i+1}.</span>${ce(O,'items.'+i,t)}<button class="btn sm" data-act="iup" data-i="${i}">↑</button><button class="btn sm" data-act="idn" data-i="${i}">↓</button><button class="btn sm" data-act="deli" data-i="${i}">✕</button></div>`).join('')+'<button class="btn sm" data-act="addi">＋新增一句</button>';
-    if(st.t==='write') body+='<p class="muted">寫作題由程式檢查：至少 3 個分句（每句 4 字以上），且有 3 句用同一個字開頭。</p>';
-    body+=`<div class="hintbox">💡 提示：${ce(O,'h',st.h||'','（沒有提示，點這裡輸入）')}</div>`;
+    body=fld('題目',ce(O,'q',st.q),'點下面的框框就能改字，改完會自動儲存');
+    if(st.t==='mc') body+=`<div class="flab">選項<small>按「設為正解」指定答案；每個框都能直接改字</small></div>`+st.o.map((t,i)=>`<div class="erow"><button class="btn sm ${st.a===i?'good':''}" data-act="ans" data-i="${i}">${st.a===i?'✓ 正解':'設為正解'}</button><span class="ltr">${'ABCDEF'[i]}</span>${ce(O,'o.'+i,t)}<button class="btn sm" data-act="delo" data-i="${i}" aria-label="刪除選項 ${'ABCDEF'[i]}">✕</button></div>`).join('')+(st.o.length<6?'<button class="btn sm" data-act="addo">＋新增選項</button>':'');
+    if(st.t==='match') body+=`<div class="flab">配對<small>左邊是詞語，右邊是正確的意思（學生會看到右邊多一個陷阱選項）</small></div><div class="fcols"><span>詞語（題目）</span><span></span><span>正確的意思（答案）</span><span></span></div>`+st.pairs.map((p,i)=>`<div class="erow">${ce(O,'pairs.'+i+'.0',p[0])}<span>→</span>${ce(O,'pairs.'+i+'.1',p[1])}<button class="btn sm" data-act="delp" data-i="${i}" aria-label="刪除這組配對">✕</button></div>`).join('')+`<button class="btn sm" data-act="addp">＋新增配對</button><div class="flab">陷阱選項<small>沒有配對的多餘答案，用來混淆</small></div>`+(st.extra||[]).map((p,i)=>`<div class="erow">${ce(O,'extra.'+i,p)}<button class="btn sm" data-act="delx" data-i="${i}" aria-label="刪除這個陷阱選項">✕</button></div>`).join('')+'<button class="btn sm" data-act="addx">＋新增陷阱選項</button>';
+    if(st.t==='order') body+=`<div class="flab">正確順序<small>由上到下就是正確順序（學生看到的是打亂的）</small></div>`+st.items.map((t,i)=>`<div class="erow"><span class="ltr">第 ${i+1} 句</span>${ce(O,'items.'+i,t)}<button class="btn sm" data-act="iup" data-i="${i}" aria-label="上移">↑</button><button class="btn sm" data-act="idn" data-i="${i}" aria-label="下移">↓</button><button class="btn sm" data-act="deli" data-i="${i}" aria-label="刪除這句">✕</button></div>`).join('')+'<button class="btn sm" data-act="addi">＋新增一句</button>';
+    if(st.t==='write') body+='<div class="hintbox">寫作題由程式檢查：題目若寫「仿照「X……」」，要有至少 3 個分句，每個分句裡都要有「X」（不限位置，第一句可以先寫主詞）；否則要有至少 3 個分句，且 3 句用同一個字開頭。</div>';
+    body+=fld('提示',ce(O,'h',st.h||'','（沒有提示，點這裡輸入）'),'學生按「提示」才會看到，每按一次罰時 15 秒');
   }
   const others=DOORS.map((x,i)=>i===di||st.t==='photo'?'':`<option value="${i}">${esc(x.name)}</option>`).join('');
-  layer(`<div class="ehd"><span class="badge" style="background:#e5484d">編輯中</span>${ce('D'+di,'name',d.name)}<span style="font-size:18px">圖示字</span>${ce('D'+di,'icon',d.icon)}</div>
-   <div class="muted">第 ${si+1}／${n} 鎖・${TYPES[st.t]}　<span id="tsave2"></span></div>
+  layer(`<div class="ehd"><span class="badge" style="background:#e5484d">編輯中</span><span class="muted" style="font-family:var(--sans);font-weight:700">第 ${si+1}／${n} 鎖・${TYPES[st.t]}</span><span id="tsave2" class="muted" style="font-family:var(--sans);font-size:15px;font-weight:700;color:#2f9e6e"></span></div>
+   <div class="fgrid">${fld('關卡名稱（整道門共用）',ce('D'+di,'name',d.name))}${fld('圖示字（1 字）',ce('D'+di,'icon',d.icon))}</div>
    <div style="margin-top:8px">${body}</div>
    <div class="etools"><button class="btn sm" data-act="prev" ${si?'':'disabled'}>◀ 上一鎖</button><button class="btn sm" data-act="next" ${si<n-1?'':'disabled'}>下一鎖 ▶</button>
     <button class="btn sm" data-act="mvl" ${si?'':'disabled'}>這鎖前移</button><button class="btn sm" data-act="mvr" ${si<n-1?'':'disabled'}>這鎖後移</button>
@@ -701,7 +724,7 @@ function layoutScreen(sel){
 }
 function bonusScreen(){
   layer(`<h2>★ 加分題（字音字形）</h2><p class="muted">每組會隨機抽 6 題放在迷宮的死路裡。點文字直接改，按「設為正解」指定答案。至少要留 6 題。</p>
-   ${BONUS.map((b,i)=>`<div class="dcard" style="margin:10px 0"><div class="qa" style="margin:0 0 6px">${i+1}. ${ce('B'+i,'q',b.q)}</div>${b.o.map((t,j)=>`<div class="erow"><button class="btn sm ${b.a===j?'good':''}" data-a="${i}:${j}">${b.a===j?'✓ 正解':'設為正解'}</button><span class="ltr">${'ABCD'[j]}</span>${ce('B'+i,'o.'+j,t)}</div>`).join('')}
+   ${BONUS.map((b,i)=>`<div class="dcard" style="margin:10px 0"><div class="flab" style="margin-top:0">第 ${i+1} 題　題目</div><div class="qa" style="margin:0 0 6px">${ce('B'+i,'q',b.q)}</div><div class="flab">選項<small>按「設為正解」指定答案</small></div>${b.o.map((t,j)=>`<div class="erow"><button class="btn sm ${b.a===j?'good':''}" data-a="${i}:${j}">${b.a===j?'✓ 正解':'設為正解'}</button><span class="ltr">${'ABCD'[j]}</span>${ce('B'+i,'o.'+j,t)}</div>`).join('')}
     <button class="btn sm" data-del="${i}" ${BONUS.length>6?'':'disabled'}>刪除這題</button></div>`).join('')}
    <div class="actions"><button class="btn" id="bAdd">＋新增一題</button><button class="btn primary" id="bOk2">返回關卡編排</button></div>`,true);
   const c=$('#puz'); bindCE(c);
@@ -719,7 +742,7 @@ function rPhoto(){
   const st=cur.st; if(st.checks===undefined)st.checks=[false,false,false];
   const ok=st.img&&st.checks.every(Boolean), waiting=!!st.pid;
   layer(`<span class="badge">紙船之門</span><h2>照著影片，摺出你們的紙船</h2>
-   <p class="muted">每位組員各摺一艘，選最好的一艘拍照。老師確認照片後才會開門。</p>
+   <p class="muted">每位組員各摺一艘，選最好的一艘拍照。</p><div class="hintbox"><b>怎麼過關：</b>① 看影片，每人摺一艘　② 拍照前的三項都打勾　③ 拍照並送出　④ 老師在總覽按「通過」（或在這台輸入審核碼），門就會打開。${SET.teacherCheck?'':'（目前不需要老師確認，送出就過關。）'}</div>
    ${SET.video?`<div class="actions"><a class="btn primary" style="text-decoration:none;display:inline-flex;align-items:center" href="${esc(SET.video)}" target="_blank" rel="noopener">▶ 開啟摺紙船教學影片（新分頁）</a></div><p class="muted">看完影片再回到這一頁，不會遺失進度。</p>`:`<div class="novid">老師還沒有設定影片網址，請先照下面的文字步驟摺。</div>`}
    <details><summary>文字步驟（影片看不懂時用）</summary><ol>${BOAT_STEPS.map(x=>`<li>${esc(x)}</li>`).join('')}</ol></details>
    <div style="margin-top:8px"><b>拍照前先檢查：</b>
@@ -848,7 +871,7 @@ function previewMaze(){
   $('#pp1').onchange=()=>draw(sd); $('#pb').onclick=()=>panel();
 }
 function previewQs(){
-  const ans=s=>s.t==='mc'?`<div class="a">答案：${'ABCD'[s.a]}　${esc(s.o[s.a])}</div>`:s.t==='order'?`<div class="a">順序：${s.items.map((x,i)=>(i+1)+'. '+esc(x)).join('　')}</div>`:s.t==='match'?`<div class="a">${s.pairs.map(p=>esc(p[0])+' → '+esc(p[1])).join('；')}（陷阱：${(s.extra||[]).map(esc).join('、')}）</div>`:s.t==='write'?`<div class="a">自動檢查：至少三個分句（4 字以上），且有三個分句用同一個字開頭。</div>`:`<div class="a">拍照上傳，老師在「即時總覽」確認。</div>`;
+  const ans=s=>s.t==='mc'?`<div class="a">答案：${'ABCD'[s.a]}　${esc(s.o[s.a])}</div>`:s.t==='order'?`<div class="a">順序：${s.items.map((x,i)=>(i+1)+'. '+esc(x)).join('　')}</div>`:s.t==='match'?`<div class="a">${s.pairs.map(p=>esc(p[0])+' → '+esc(p[1])).join('；')}（陷阱：${(s.extra||[]).map(esc).join('、')}）</div>`:s.t==='write'?`<div class="a">自動檢查：題目若寫「仿照「X……」」，至少三個分句、每個分句裡都有「X」就過（第一句可以先寫主詞）；否則要三個分句用同一個字開頭。</div>`:`<div class="a">拍照上傳，老師在「即時總覽」確認。</div>`;
   const lane=DOORS.map((_,i)=>i<2?'（左側共同路段）':i<5?'（右側共同路段）':i<8?'（上路）':i<11?'（中路）':'（下路）');
   layer(`<h2>題目與答案預覽</h2><div class="qv">${DOORS.map((d,i)=>`<h4>${esc(d.name)}${lane[i]||''}</h4>${d.steps.map((s,j)=>`<div>${j+1}. ${esc(s.q||'照影片摺紙船並拍照')}</div>${ans(s)}`).join('')}`).join('')}
    <h4>★ 加分題（每組隨機抽 6 題）</h4>${BONUS.map(b=>`<div>${esc(b.q)}　<span class="a">${'ABCD'[b.a]}　${esc(b.o[b.a])}</span></div>`).join('')}</div><div class="actions"><button class="btn" id="pb">返回</button></div>`,true);
