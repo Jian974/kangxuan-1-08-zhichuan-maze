@@ -344,7 +344,7 @@ async function syncSession(){ const u=apiURL(); if(!u)return; const ctl=typeof A
 const netTxt=()=>{const n=$('#net'); if(n)n.textContent=Q.length?('⚠ '+Q.length+' 筆紀錄待上傳'):''};
 function report(evt,o={}){ if(!S)return; Q.push(Object.assign({at:Date.now(),cls:S.cls,team:S.team,evt,secs:Math.round(elapsed()/1000)},o)); sv(KEYQ,Q); netTxt(); schedSync() }
 function schedSync(ms=5000){ if(!dbT)dbT=setTimeout(doSync,ms) }   // 5 秒防抖：第一筆事件後 5 秒內合併送出
-const stateBody=()=>({cls:S.cls,team:S.team,color:S.color,seed:S.seed,pos:S.pos,passed:S.passed,seenCount:SEEN.size,tokens:S.tokens.length,bgood:S.bgood||0,hints:S.hints,wrongs:S.wrongs,penalty:S.penalty,secs:Math.round(elapsed()/1000),finished:!!S.finishedAt,startedAt:S.t0});
+const stateBody=()=>({cls:S.cls,team:S.team,color:S.color,seed:S.seed,pos:S.pos,passed:S.passed,seenCount:SEEN.size,tokens:S.tokens.length,bgood:S.bgood||0,hints:S.hints,wrongs:S.wrongs,penalty:S.penalty,secs:Math.round(elapsed()/1000),finished:!!S.finishedAt,startedAt:S.t0,hintsLeft:hintsLeft(),parallel:S.parallel||''});
 async function doSync(){ clearTimeout(dbT); dbT=0; if(flushing||!apiURL())return;
   const withState=stateDirty&&!!S&&!!M, b=Q.slice(0,50); if(!withState&&!b.length)return; flushing=true;
   try{ const body={action:'sync'}; if(withState)body.state=stateBody(); if(b.length)body.events=b;
@@ -597,7 +597,7 @@ function rWrite(s){
   $('#tx').oninput=e=>st.v=e.target.value;
   $('#bChk').onclick=()=>{ if(locked()){toast('先冷靜一下','bad');return}
     const m=checkParallel(st.v||'',s.q); if(m){ st.msg=m; penalize('還不是排比'); rWrite(s); return }
-    report('排比句',{room:DOORS[cur.door].name,text:(st.v||'').slice(0,100)}); okBox('漂亮的排比句！',nextStep) };
+    S.parallel=((S.parallel?S.parallel+' ｜ ':'')+(st.v||'').trim()).slice(0,300); sv(KEY,S); report('排比句',{room:DOORS[cur.door].name,text:(st.v||'').trim().slice(0,120)}); pushState(); okBox('漂亮的排比句！',nextStep) };
 }
 function openBonus(k,i){
   const q=M.bq[i]; let pick=-1;
@@ -907,7 +907,7 @@ function dashboard(){
      ${done.length?`<details style="background:transparent;border-color:#ffffff33;color:#c7d9f1"><summary>已處理的照片（最近 ${done.length} 張）</summary><div class="pend">${done.map(p=>`<figure>${imgTag(p,'')}<figcaption>${esc(p.cls)} ${esc(p.team)}　${p.status==='approved'?'✓ 通過':'✗ 退回'}</figcaption></figure>`).join('')}</div></details>`:''}
      <h3>各組進度</h3><div class="teams">${teams.map((t,i)=>`<div class="tc"><div class="hd"><span class="dot" style="background:${esc(t.color)}"></span>${esc(t.cls)} ${esc(t.team)}<span class="st ${t.finished?'fin':(nowT-t.updated>90000?'stale':'')}">${t.finished?'已通關':(nowT-t.updated>90000?'已停止回報':'進行中')}</span></div>
        <div class="pips">${Array.from({length:NEED},(_,k)=>`<i class="${k<t.passed.length?'on':''}"></i>`).join('')}</div><canvas data-t="${i}"></canvas>
-       <div class="nums"><span>⏱ ${fmt(t.secs*1000)}</span><span>門 ${t.passed.length}/${NEED}</span><span>★ ${t.bgood}</span><span>提示 ${t.hints}</span><span>答錯 ${t.wrongs}</span><span>探索 ${Math.round(t.seenCount/(W*H)*100)}%</span></div></div>`).join('')||'<p class="muted" style="color:#9fb9dd">還沒有組別回報。</p>'}</div>`;
+       <div class="nums"><span>⏱ ${fmt(t.secs*1000)}</span><span>門 ${t.passed.length}/${NEED}</span><span>得分 ${t.score??'—'}</span><span>★ ${t.bgood}</span><span>提示 用${t.hints}／剩${t.hintsLeft??'—'}</span><span>答錯 ${t.wrongs}</span><span>探索 ${Math.round(t.seenCount/(W*H)*100)}%</span><span>小紙船 ${t.tokens??0}</span></div>${t.parallel?`<div class="muted" style="color:#c7d9f1;font-size:13px;margin-top:6px">排比句：${esc(t.parallel)}</div>`:''}${t.photoState?`<div class="muted" style="color:#9fb9dd;font-size:13px">紙船照片：${esc(t.photoState)}</div>`:''}</div>`).join('')||'<p class="muted" style="color:#9fb9dd">還沒有組別回報。</p>'}</div>`;
     $('#dX',d).onclick=close; $('#dR',d).onclick=pull;
     const bc=$('#dC',d); if(bc)bc.onclick=()=>{codeUntil=Date.now()+10000; clearTimeout(codeTimer); codeTimer=setTimeout(()=>{codeUntil=0;draw()},10000); draw()};
     d.querySelectorAll('canvas[data-t]').forEach(cv=>{const t=teams[+cv.dataset.t]; const m=dashCache[t.seed]||(dashCache[t.seed]=makeMaze(t.seed)); drawFull(cv,m,8,{pos:t.pos,color:t.color,passed:t.passed})});
