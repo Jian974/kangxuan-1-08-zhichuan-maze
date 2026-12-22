@@ -99,7 +99,7 @@ details summary{font-weight:700;cursor:pointer;min-height:40px;display:flex;alig
 .gal img{width:100%;border-radius:6px;display:block}
 .end{text-align:center;color:var(--paper);padding:40px 0}
 .end h1{font-family:var(--serif);font-size:clamp(34px,6vw,54px);margin:.2em 0}
-.end .big{font-family:var(--serif);font-size:70px;font-weight:900;color:var(--star)}
+.end .big{font-family:var(--serif);font-size:56px;font-weight:900;color:var(--star)}
 .dash{position:fixed;inset:0;z-index:80;background:var(--deep);color:var(--paper);overflow:auto;padding:16px 20px 40px}
 .dash h2{font-family:var(--serif);font-size:28px;margin:0}
 .dash .top{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:14px}
@@ -929,7 +929,7 @@ function dashboard(){
 }
 function finish(){
   S.finishedAt=Date.now(); sv(KEY,S); cancelAnimationFrame(raf); const t=fmt(elapsed());
-  const stars=S.hints===0&&S.wrongs<=3?'★★★':(S.hints<=3&&S.wrongs<=8?'★★☆':'★☆☆');
+  const hEff=Math.max(0,S.hints-S.tokens.length); const nStar=hEff===0&&S.wrongs<=1?5:(hEff===0&&S.wrongs<=3?4:(hEff<=1&&S.wrongs<=5?3:(hEff<=3&&S.wrongs<=8?2:1))); const stars='★'.repeat(nStar)+'☆'.repeat(5-nStar);
   report('通關',{timeText:t,hints:S.hints,wrongs:S.wrongs,stars,text:'撿船'+S.tokens.length+' 加分'+S.bgood}); pushState();
   const g=$('#vGame'); g.innerHTML=`<div class="end"><div class="big">${stars}</div><h1>你們把紙船划回家了</h1>
    <p style="font-size:24px">總時間 <b>${t}</b>（含罰時與加分 ${S.penalty} 秒）<br>答錯 ${S.wrongs} 次・提示 ${S.hints} 次・小紙船 ${S.tokens.length}/${M.tokens.length}・加分題答對 ${S.bgood}/${M.bonuses.length}</p>
