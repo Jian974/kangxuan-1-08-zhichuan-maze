@@ -233,7 +233,7 @@ const DOORS=[
   {t:'mc',q:'「或者乾脆是曹操的戰艦—首尾相連」，作者想形容什麼？',o:['孩子們像曹操一樣會打仗','紙船一艘接一艘首尾相連的樣子','紙船的做工像戰艦一樣精細','雨下得像赤壁之戰一樣大'],a:1,h:'看注釋⑪：曹操的戰船一艘艘連結在一起。'}]},
  {id:'rh2',name:'排比之門',icon:'比',steps:[
   {t:'mc',q:'下列哪一句使用了「排比」修辭？',o:['或列隊而出，或千里單騎，或比肩齊步，或互相追逐','母親摺船給孩子，讓孩子在雨天裡也有笑聲','屋頂上的雨水滴落下來，在簷下匯成一道水流','童年舊事，歷歷在目'],a:0,h:'排比＝結構相似的句子接二連三。找重複出現的字。'},
-  {t:'write',q:'最後一道鎖：仿照「或……，或……，或……」，寫一句描寫雨天的排比句（至少三個分句，每個分句裡都要有「或」）。',h:'例：窗外的雨或急或緩，或大或小，或輕輕敲著屋簷。第一句可以先寫主詞，每個分句裡都要有「或」。'}]},
+  {t:'write',q:'最後一道鎖：仿照「或……，或……，或……」，寫一句描寫雨天的排比句（至少三個分句，每個分句裡都要有「或」，全句至少 20 字）。',h:'例：窗外的雨或急或緩，或大或小，或輕輕敲著屋簷。第一句可以先寫主詞，每個分句裡都要有「或」。'}]},
  {id:'mean',name:'文意之門',icon:'意',steps:[
   {t:'mc',q:'作者說紙船讓他幼時的雨天時光有什麼感覺？',o:['特別顯得亮麗充實，讓人眷戀','總是無聊而且令人害怕','只剩下泥濘和煩惱','過得和平常晴天沒有差別'],a:0,h:'第二段：「使我幼時的雨天時光，特別顯得……」'},
   {t:'mc',q:'作者描寫「低矮簡陋的農舍，簷下無排水溝，庭院未鋪柏油」，最主要是在說明什麼？',o:['農舍很大，所以紙船可以玩得很遠','環境簡陋，一下雨簷下才會形成水流，也才有玩紙船的水道','作者不喜歡自己住的地方','母親常常打掃庭院'],a:1,h:'看第三段：一下雨，便泥濘不堪；水在簷下匯成一道水流。'},
@@ -584,7 +584,7 @@ function checkParallel(t,q){
   const kw=((q||'').match(/仿照「(.)/)||[])[1];   // 題目寫「仿照「或……」」→ 至少三個分句，每個分句裡都要有「或」（位置不限，第一句可以先寫主詞）
   if(kw){ const cls=t.split(/[，,；;。.！!？?\n]/).map(x=>x.trim()).filter(Boolean), n=cls.filter(c=>c.includes(kw)).length;
     if(n<3) return '要有三個分句，而且每個分句裡都要有「'+kw+'」（用逗號分開），例如：窗外的雨'+kw+'急'+kw+'緩，'+kw+'大'+kw+'小，'+kw+'輕輕敲著屋簷。（目前有 '+n+' 個分句有「'+kw+'」）';
-    if(t.replace(/\s/g,'').length<12) return '再多寫一點，把每個分句的畫面寫完整。';
+    { const n20=t.replace(/\s/g,'').length; if(n20<20) return '全句至少要 20 字，目前 '+n20+' 字，再多寫一點，把每個分句的畫面寫完整。' }
     return '' }
   const cl=t.split(/[，,；;。.！!？?\n]/).map(x=>x.trim()).filter(x=>x.length>=4);
   if(cl.length<3) return '至少要有三個分句（用逗號分開，每句 4 字以上）。';
@@ -671,7 +671,7 @@ function rEditor(di,si,ret){
     if(st.t==='mc') body+=`<div class="flab">選項<small>按「設為正解」指定答案；每個框都能直接改字</small></div>`+st.o.map((t,i)=>`<div class="erow"><button class="btn sm ${st.a===i?'good':''}" data-act="ans" data-i="${i}">${st.a===i?'✓ 正解':'設為正解'}</button><span class="ltr">${'ABCDEF'[i]}</span>${ce(O,'o.'+i,t)}<button class="btn sm" data-act="delo" data-i="${i}" aria-label="刪除選項 ${'ABCDEF'[i]}">✕</button></div>`).join('')+(st.o.length<6?'<button class="btn sm" data-act="addo">＋新增選項</button>':'');
     if(st.t==='match') body+=`<div class="flab">配對<small>左邊是詞語，右邊是正確的意思（學生會看到右邊多一個陷阱選項）</small></div><div class="fcols"><span>詞語（題目）</span><span></span><span>正確的意思（答案）</span><span></span></div>`+st.pairs.map((p,i)=>`<div class="erow">${ce(O,'pairs.'+i+'.0',p[0])}<span>→</span>${ce(O,'pairs.'+i+'.1',p[1])}<button class="btn sm" data-act="delp" data-i="${i}" aria-label="刪除這組配對">✕</button></div>`).join('')+`<button class="btn sm" data-act="addp">＋新增配對</button><div class="flab">陷阱選項<small>沒有配對的多餘答案，用來混淆</small></div>`+(st.extra||[]).map((p,i)=>`<div class="erow">${ce(O,'extra.'+i,p)}<button class="btn sm" data-act="delx" data-i="${i}" aria-label="刪除這個陷阱選項">✕</button></div>`).join('')+'<button class="btn sm" data-act="addx">＋新增陷阱選項</button>';
     if(st.t==='order') body+=`<div class="flab">正確順序<small>由上到下就是正確順序（學生看到的是打亂的）</small></div>`+st.items.map((t,i)=>`<div class="erow"><span class="ltr">第 ${i+1} 句</span>${ce(O,'items.'+i,t)}<button class="btn sm" data-act="iup" data-i="${i}" aria-label="上移">↑</button><button class="btn sm" data-act="idn" data-i="${i}" aria-label="下移">↓</button><button class="btn sm" data-act="deli" data-i="${i}" aria-label="刪除這句">✕</button></div>`).join('')+'<button class="btn sm" data-act="addi">＋新增一句</button>';
-    if(st.t==='write') body+='<div class="hintbox">寫作題由程式檢查：題目若寫「仿照「X……」」，要有至少 3 個分句，每個分句裡都要有「X」（不限位置，第一句可以先寫主詞）；否則要有至少 3 個分句，且 3 句用同一個字開頭。</div>';
+    if(st.t==='write') body+='<div class="hintbox">寫作題由程式檢查：題目若寫「仿照「X……」」，要有至少 3 個分句，每個分句裡都要有「X」（不限位置，第一句可以先寫主詞），全句至少 20 字；否則要有至少 3 個分句，且 3 句用同一個字開頭。</div>';
     body+=fld('提示',ce(O,'h',st.h||'','（沒有提示，點這裡輸入）'),'學生按「提示」才會看到，每按一次罰時 15 秒');
   }
   const others=DOORS.map((x,i)=>i===di||st.t==='photo'?'':`<option value="${i}">${esc(x.name)}</option>`).join('');
