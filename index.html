@@ -556,9 +556,17 @@ function nextStep(){ const dr=DOORS[cur.door]; cur.step++;
   else { cur.wrong=0; renderStep() } }
 function okBox(msg,cb){ const c=$('#puz'); c.insertAdjacentHTML('beforeend',`<div class="okbox">${msg}</div><div class="actions"><button class="btn primary" id="bNext">繼續</button></div>`); $('#bNext').onclick=cb; c.querySelectorAll('button:not(#bNext)').forEach(b=>b.disabled=true)}
 function rMc(s){
-  layer(`${head()}<div class="qa">${esc(s.q)}</div>${s.o.map((t,i)=>`<button class="pick" data-i="${i}">${'ABCD'[i]}　${esc(t)}</button>`).join('')}${foot()}`); wireFoot();
-  document.querySelectorAll('.pick').forEach(b=>b.onclick=()=>{ if(locked()){toast('先冷靜一下','bad');return}
-    const i=+b.dataset.i; if(i===s.a){b.classList.add('ok');document.querySelectorAll('.pick').forEach(x=>x.classList.add('off'));okBox('答對了！',nextStep)} else {b.classList.add('off');penalize('答錯了')}});
+  /* 先點選答案（只是選取，可以改），再按「送出答案」才算；答錯的選項會變灰，不能再選 */
+  const st=cur.st; if(!st.dead)st.dead=[]; if(st.sel===undefined)st.sel=-1;
+  layer(`${head()}<div class="qa">${esc(s.q)}</div>${s.o.map((t,i)=>`<button class="pick${st.dead.includes(i)?' off':''}${st.sel===i?' sel':''}" data-i="${i}">${'ABCD'[i]}　${esc(t)}</button>`).join('')}${foot(`<button class="btn primary" id="bSend" ${st.sel>=0?'':'disabled'}>${st.sel>=0?'送出答案 '+'ABCD'[st.sel]:'請先選一個答案'}</button>`)}`); wireFoot();
+  const send=$('#bSend');
+  document.querySelectorAll('.pick').forEach(b=>b.onclick=()=>{
+    st.sel=+b.dataset.i; document.querySelectorAll('.pick').forEach(x=>x.classList.toggle('sel',x===b));
+    if(send){send.disabled=false;send.textContent='送出答案 '+'ABCD'[st.sel]} });
+  if(send)send.onclick=()=>{ if(locked()){toast('先冷靜一下','bad');return}
+    const i=st.sel; if(i<0||st.dead.includes(i))return;
+    if(i===s.a){ document.querySelectorAll('.pick').forEach(x=>{x.classList.remove('sel');x.classList.add('off')}); document.querySelector('.pick[data-i="'+i+'"]').classList.add('ok'); send.disabled=true; okBox('答對了！',nextStep) }
+    else { st.dead.push(i); st.sel=-1; const bt=document.querySelector('.pick[data-i="'+i+'"]'); if(bt){bt.classList.remove('sel');bt.classList.add('off')} send.disabled=true; send.textContent='請先選一個答案'; penalize('答錯了') } };
 }
 function rOrder(s){
   const r=rng(S.seed+cur.step*13+cur.door); const st=cur.st; if(!st.pool){st.pool=shuffle(s.items.map((t,i)=>i),r); if(st.pool.join()===s.items.map((t,i)=>i).join())st.pool.reverse(); st.slots=[]}
@@ -907,7 +915,7 @@ function dashboard(){
      ${done.length?`<details style="background:transparent;border-color:#ffffff33;color:#c7d9f1"><summary>已處理的照片（最近 ${done.length} 張）</summary><div class="pend">${done.map(p=>`<figure>${imgTag(p,'')}<figcaption>${esc(p.cls)} ${esc(p.team)}　${p.status==='approved'?'✓ 通過':'✗ 退回'}</figcaption></figure>`).join('')}</div></details>`:''}
      <h3>各組進度</h3><div class="teams">${teams.map((t,i)=>`<div class="tc"><div class="hd"><span class="dot" style="background:${esc(t.color)}"></span>${esc(t.cls)} ${esc(t.team)}<span class="st ${t.finished?'fin':(nowT-t.updated>90000?'stale':'')}">${t.finished?'已通關':(nowT-t.updated>90000?'已停止回報':'進行中')}</span></div>
        <div class="pips">${Array.from({length:NEED},(_,k)=>`<i class="${k<t.passed.length?'on':''}"></i>`).join('')}</div><canvas data-t="${i}"></canvas>
-       <div class="nums"><span>⏱ ${fmt(t.secs*1000)}</span><span>門 ${t.passed.length}/${NEED}</span><span>得分 ${t.score??'—'}</span><span>★ ${t.bgood}</span><span>提示 用${t.hints}／剩${t.hintsLeft??'—'}</span><span>答錯 ${t.wrongs}</span><span>探索 ${Math.round(t.seenCount/(W*H)*100)}%</span><span>小紙船 ${t.tokens??0}</span></div>${t.parallel?`<div class="muted" style="color:#c7d9f1;font-size:13px;margin-top:6px">排比句：${esc(t.parallel)}</div>`:''}${t.photoState?`<div class="muted" style="color:#9fb9dd;font-size:13px">紙船照片：${esc(t.photoState)}</div>`:''}</div>`).join('')||'<p class="muted" style="color:#9fb9dd">還沒有組別回報。</p>'}</div>`;
+       <div class="nums"><span>⏱ ${fmt(t.secs*1000)}</span><span>門 ${t.passed.length}/${NEED}</span><span>得分 ${t.score??'—'}</span><span>加分題答對 ${t.bgood}</span><span>提示 用${t.hints}／剩${t.hintsLeft??'—'}</span><span>答錯 ${t.wrongs}</span><span>探索 ${Math.round(t.seenCount/(W*H)*100)}%</span><span>小紙船 ${t.tokens??0}</span></div>${t.parallel?`<div class="muted" style="color:#c7d9f1;font-size:13px;margin-top:6px">排比句：${esc(t.parallel)}</div>`:''}${t.photoState?`<div class="muted" style="color:#9fb9dd;font-size:13px">紙船照片：${esc(t.photoState)}</div>`:''}</div>`).join('')||'<p class="muted" style="color:#9fb9dd">還沒有組別回報。</p>'}</div>`;
     $('#dX',d).onclick=close; $('#dR',d).onclick=pull;
     const bc=$('#dC',d); if(bc)bc.onclick=()=>{codeUntil=Date.now()+10000; clearTimeout(codeTimer); codeTimer=setTimeout(()=>{codeUntil=0;draw()},10000); draw()};
     d.querySelectorAll('canvas[data-t]').forEach(cv=>{const t=teams[+cv.dataset.t]; const m=dashCache[t.seed]||(dashCache[t.seed]=makeMaze(t.seed)); drawFull(cv,m,8,{pos:t.pos,color:t.color,passed:t.passed})});
@@ -929,10 +937,16 @@ function dashboard(){
 }
 function finish(){
   S.finishedAt=Date.now(); sv(KEY,S); cancelAnimationFrame(raf); const t=fmt(elapsed());
-  const hEff=Math.max(0,S.hints-S.tokens.length); const nStar=hEff===0&&S.wrongs<=1?5:(hEff===0&&S.wrongs<=3?4:(hEff<=1&&S.wrongs<=5?3:(hEff<=3&&S.wrongs<=8?2:1))); const stars='★'.repeat(nStar)+'☆'.repeat(5-nStar);
+  /* 星等：答題表現 0–4 分 + 提示使用 0–2 分 + 合作與探索 0–2 分，共 8 分，0～1 分為 1 顆星 */
+  const nBon=Math.max(1,M.bonuses.length), nTok=Math.max(1,M.tokens.length);
+  const ptAns=(S.wrongs<=2?2:(S.wrongs<=5?1:0))+((S.bgood||0)/nBon>=.5?2:((S.bgood||0)>0?1:0));
+  const hEff=Math.max(0,S.hints-S.tokens.length), ptHint=hEff<=1?2:(hEff<=3?1:0);
+  const ptTeam=(S.tokens.length/nTok>=.5?1:0)+(SEEN.size/(W*H)>=.3?1:0);
+  const pts=ptAns+ptHint+ptTeam, nStar=pts>=8?5:(pts>=6?4:(pts>=4?3:(pts>=2?2:1))); const stars='★'.repeat(nStar)+'☆'.repeat(5-nStar);
   report('通關',{timeText:t,hints:S.hints,wrongs:S.wrongs,stars,text:'撿船'+S.tokens.length+' 加分'+S.bgood}); pushState();
   const g=$('#vGame'); g.innerHTML=`<div class="end"><div class="big">${stars}</div><h1>你們把紙船划回家了</h1>
    <p style="font-size:24px">總時間 <b>${t}</b>（含罰時與加分 ${S.penalty} 秒）<br>答錯 ${S.wrongs} 次・提示 ${S.hints} 次・小紙船 ${S.tokens.length}/${M.tokens.length}・加分題答對 ${S.bgood}/${M.bonuses.length}</p>
+   <p style="font-size:16px;color:#9fb9dd;margin:-4px 0 8px">星星是這趟探險的紀錄，不是成績。</p>
    <p style="font-family:var(--serif);font-size:22px;max-width:640px;margin:20px auto;color:#cfe0f6">母親摺的船「未必漂亮但卻堅強」。<br>回家後，也替摺紙的那雙手說一聲謝謝吧。</p>
    <button class="btn primary" id="again">回到首頁</button></div>`;
   $('#again').onclick=()=>{S=null;localStorage.removeItem(KEY);M=null;location.reload()};
