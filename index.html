@@ -174,7 +174,7 @@ body.teach .modal{padding-top:66px}
 
 <script>
 /* ================= 設定 ================= */
-const API_URL = 'https://script.google.com/macros/s/AKfycbwjHxbGhHJwLdJ4HUcwJ5q_fDtbhF3axGo7nV2RrjqKfdLI4gDEaR429UxmksZ44WbK5w/exec';   // ← 部署 Apps Script 後，把「網頁應用程式網址」貼在這裡（見部署說明）。也可在網址後加 ?api=網址 測試
+const API_URL = 'https://script.google.com/macros/s/AKfycbweX9-sFnrkdZbNwwFAT37zuF_DkSPg0JtIty4A0Qw5l5ArkW_ugQ69JaA0s0mPce4baA/exec';   // ← 部署 Apps Script 後，把「網頁應用程式網址」貼在這裡（見部署說明）。也可在網址後加 ?api=網址 測試
 const DEFAULT_VIDEO = 'https://www.youtube.com/watch?v=y5od8BmcQEs';
 const DEFAULT_SET = {video:'', teacherCheck:true, fog:3.2, penalty:10, hints:3, session:'L08紙船迷宮'};
 const KEY='zhichuan-maze-v2', KEYSET='zhichuan-maze-set-v2', KEYQ='zhichuan-maze-q-v2', KEYPH='zhichuan-maze-photos-v2';
@@ -937,12 +937,12 @@ function dashboard(){
 }
 function finish(){
   S.finishedAt=Date.now(); sv(KEY,S); cancelAnimationFrame(raf); const t=fmt(elapsed());
-  /* 星等：答題表現 0–4 分 + 提示使用 0–2 分 + 合作與探索 0–2 分，共 8 分，0～1 分為 1 顆星 */
-  const nBon=Math.max(1,M.bonuses.length), nTok=Math.max(1,M.tokens.length);
-  const ptAns=(S.wrongs<=2?2:(S.wrongs<=5?1:0))+((S.bgood||0)/nBon>=.5?2:((S.bgood||0)>0?1:0));
-  const hEff=Math.max(0,S.hints-S.tokens.length), ptHint=hEff<=1?2:(hEff<=3?1:0);
-  const ptTeam=(S.tokens.length/nTok>=.5?1:0)+(SEEN.size/(W*H)>=.3?1:0);
-  const pts=ptAns+ptHint+ptTeam, nStar=pts>=8?5:(pts>=6?4:(pts>=4?3:(pts>=2?2:1))); const stars='★'.repeat(nStar)+'☆'.repeat(5-nStar);
+  /* 星等：答題表現 0–4 分 + 提示使用 0–2 分 + 合作與探索 0–2 分，共 8 分；7～8 分 5 顆、5～6 分 4 顆、3～4 分 3 顆、1～2 分 2 顆、0 分 1 顆 */
+  const nBon=Math.max(1,M.bonuses.length), nTok=Math.max(1,M.tokens.length), bg=S.bgood||0;
+  const ptAns=(S.wrongs<=3?2:(S.wrongs<=7?1:0))+(bg*3>=nBon?2:(bg>0?1:0));
+  const hEff=Math.max(0,S.hints-S.tokens.length), ptHint=hEff<=2?2:(hEff<=4?1:0);
+  const ptTeam=(S.tokens.length*3>=nTok?1:0)+(SEEN.size/(W*H)>=.2?1:0);
+  const pts=ptAns+ptHint+ptTeam, nStar=pts>=7?5:(pts>=5?4:(pts>=3?3:(pts>=1?2:1))); const stars='★'.repeat(nStar)+'☆'.repeat(5-nStar);
   report('通關',{timeText:t,hints:S.hints,wrongs:S.wrongs,stars,text:'撿船'+S.tokens.length+' 加分'+S.bgood}); pushState();
   const g=$('#vGame'); g.innerHTML=`<div class="end"><div class="big">${stars}</div><h1>你們把紙船划回家了</h1>
    <p style="font-size:24px">總時間 <b>${t}</b>（含罰時與加分 ${S.penalty} 秒）<br>答錯 ${S.wrongs} 次・提示 ${S.hints} 次・小紙船 ${S.tokens.length}/${M.tokens.length}・加分題答對 ${S.bgood}/${M.bonuses.length}</p>
