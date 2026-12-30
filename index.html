@@ -158,7 +158,7 @@ body.teach .modal{padding-top:66px}
       <div class="story">
         雨下了好幾天，簷下的水道漲滿了。你是一艘紙船，要從左上角出發，穿過雨霧中的迷宮，划到右下角的家。<br>
         路有<b>上、中、下三條</b>：上路最長但好走，中路蜿蜒又岔路最多，下路介於兩者之間。每條路上都有門，答對課文題目才打得開，其中<b>紙船之門</b>要<b>照影片摺出紙船並拍照</b>，老師確認後才會開。<br>
-        死路裡的<b>小紙船</b>撿到可以多一次提示，金色的<b>★</b>是選答的字音字形加分題（答對少算 15 秒）。答錯會被罰時。
+        死路裡的<b>小紙船</b>撿到可以多一次提示，金色圓牌上的<b>「加」</b>是選答的字音字形加分題（答對少算 15 秒）。答錯會被罰時。
       </div>
       <div class="row">
         <input id="iCls" placeholder="班級（例：701）" maxlength="10">
@@ -174,7 +174,7 @@ body.teach .modal{padding-top:66px}
 
 <script>
 /* ================= 設定 ================= */
-const API_URL = 'https://script.google.com/macros/s/AKfycbynwyB4yyrM-gftji9opEouDVW-tEuKi2TuIKEKRyXKRD7RbdTmfzDx0otmkf6iBAFg7Q/exec';   // ← 部署 Apps Script 後，把「網頁應用程式網址」貼在這裡（見部署說明）。也可在網址後加 ?api=網址 測試
+const API_URL = 'https://script.google.com/macros/s/AKfycbwjHxbGhHJwLdJ4HUcwJ5q_fDtbhF3axGo7nV2RrjqKfdLI4gDEaR429UxmksZ44WbK5w/exec';   // ← 部署 Apps Script 後，把「網頁應用程式網址」貼在這裡（見部署說明）。也可在網址後加 ?api=網址 測試
 const DEFAULT_VIDEO = 'https://www.youtube.com/watch?v=y5od8BmcQEs';
 const DEFAULT_SET = {video:'', teacherCheck:true, fog:3.2, penalty:10, hints:3, session:'L08紙船迷宮'};
 const KEY='zhichuan-maze-v2', KEYSET='zhichuan-maze-set-v2', KEYQ='zhichuan-maze-q-v2', KEYPH='zhichuan-maze-photos-v2';
@@ -499,7 +499,7 @@ function loop(){
     ctx.beginPath(); if(wl&1){ctx.moveTo(x*s,y*s);ctx.lineTo((x+1)*s,y*s)} if(wl&2){ctx.moveTo((x+1)*s,y*s);ctx.lineTo((x+1)*s,(y+1)*s)} if(wl&4){ctx.moveTo(x*s,(y+1)*s);ctx.lineTo((x+1)*s,(y+1)*s)} if(wl&8){ctx.moveTo(x*s,y*s);ctx.lineTo(x*s,(y+1)*s)} ctx.stroke();
     if(k in M.doors&&!S.passed.includes(M.doors[k])){const dr=DOORS[M.doors[k]]; ctx.fillStyle=dr.boat?'#ff6b6b':'#f3f8fe'; ctx.strokeStyle='#27447d'; ctx.lineWidth=2; rr(ctx,x*s+s*.1,y*s+s*.1,s*.8,s*.8,s*.14); ctx.fill(); ctx.stroke(); ctx.font='900 '+s*.5+'px serif'; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillStyle=dr.boat?'#fff':'#1b2f57'; ctx.fillText(dr.icon,x*s+s/2,y*s+s/2+1)}
     if(M.tokens.includes(k)&&!S.tokens.includes(k)) boat(ctx,x*s+s/2,y*s+s/2,s*.3,'#f7c242',false);
-    if(M.bonuses.includes(k)&&!S.bdone.includes(k)){ctx.fillStyle='#ffd45e';ctx.font='900 '+s*.75+'px serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('★',x*s+s/2,y*s+s/2+1)}
+    if(M.bonuses.includes(k)&&!S.bdone.includes(k)){ctx.fillStyle='#ffd45e';ctx.strokeStyle='#27447d';ctx.lineWidth=2;ctx.beginPath();ctx.arc(x*s+s/2,y*s+s/2,s*.36,0,7);ctx.fill();ctx.stroke();ctx.fillStyle='#1b2f57';ctx.font='900 '+s*.46+'px serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('加',x*s+s/2,y*s+s/2+1)}
     if(x===W-1&&y===H-1){ctx.fillStyle='#2f9e6e';rr(ctx,x*s+s*.1,y*s+s*.1,s*.8,s*.8,s*.14);ctx.fill();ctx.fillStyle='#fff';ctx.font='900 '+s*.5+'px serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('家',x*s+s/2,y*s+s/2+1)}
   }
   ctx.globalAlpha=1; boat(ctx,(ptx+.5)*s,(pty+.5)*s,s*.4,S.color,true);
@@ -507,7 +507,7 @@ function loop(){
   if(!matchMedia('(prefers-reduced-motion:reduce)').matches){ctx.strokeStyle='#ffffff30';ctx.lineWidth=1;ctx.beginPath();for(let i=0;i<40;i++){const rx=(i*97+now*.12)%cw, ry=(i*53+now*.35)%ch;ctx.moveTo(rx,ry);ctx.lineTo(rx-3,ry+10)}ctx.stroke()}
   drawMini();
   const tm=$('#tm'); if(tm)tm.textContent=fmt(elapsed());
-  const st=$('#st'); if(st)st.innerHTML=`<span>已開 ${S.passed.length}/${NEED} 道門</span><span>小紙船 ${S.tokens.length}/${M.tokens.length}</span><span>★加分 ${S.bgood||0}</span><span>剩餘提示 ${hintsLeft()}</span><span>罰時 ${S.penalty} 秒</span>`;
+  const st=$('#st'); if(st)st.innerHTML=`<span>已開 ${S.passed.length}/${NEED} 道門</span><span>小紙船 ${S.tokens.length}/${M.tokens.length}</span><span>加分 ${S.bgood||0}</span><span>剩餘提示 ${hintsLeft()}</span><span>罰時 ${S.penalty} 秒</span>`;
   raf=requestAnimationFrame(loop);
 }
 function rr(ctx,x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath()}
@@ -609,7 +609,7 @@ function rWrite(s){
 }
 function openBonus(k,i){
   const q=M.bq[i]; let pick=-1;
-  layer(`<span class="badge">★ 加分題（選答，答對少算 15 秒，答錯不罰）</span><div class="qa">${esc(q.q)}</div>${q.o.map((t,j)=>`<button class="pick" data-j="${j}">${'ABCD'[j]}　${esc(t)}</button>`).join('')}<div class="actions" id="bAct"><button class="btn primary" id="bGo" disabled>先選一個答案</button><button class="btn" id="bSkip">先不答</button></div>`);
+  layer(`<span class="badge">加分題（選答，答對少算 15 秒，答錯不罰）</span><div class="qa">${esc(q.q)}</div>${q.o.map((t,j)=>`<button class="pick" data-j="${j}">${'ABCD'[j]}　${esc(t)}</button>`).join('')}<div class="actions" id="bAct"><button class="btn primary" id="bGo" disabled>先選一個答案</button><button class="btn" id="bSkip">先不答</button></div>`);
   $('#bSkip').onclick=closeModal;
   const opts=[...document.querySelectorAll('[data-j]')];
   opts.forEach(b=>b.onclick=()=>{ if(S.bdone.includes(k))return; pick=+b.dataset.j; opts.forEach(x=>x.classList.toggle('sel',x===b)); const g=$('#bGo'); g.disabled=false; g.textContent='確定答 '+'ABCD'[pick] });
@@ -720,7 +720,7 @@ function layoutScreen(sel){
     <div class="actions" style="margin-top:6px"><button class="btn sm ${sel===i?'warn':''}" data-swap="${i}">${sel===null?'⇄ 換位':(sel===i?'取消':'⇄ 換到這裡')}</button></div></div>`};
   layer(`<h2>關卡編排</h2><p class="muted">點名稱直接改字；點某一鎖進去編輯；「⇄ 換位」先按一個關卡，再按另一個，兩個關卡就對調位置（上、中、下路各 3 道門，題數越接近越公平）。請在學生開始玩之前調整；改完會自動儲存。</p>
    ${GROUPS.map(([t,ids])=>`<h3 class="gh">${t}　<span class="muted">共 ${cnt(ids)} 鎖</span></h3><div class="gcards">${ids.map(card).join('')}</div>`).join('')}
-   <div class="actions"><button class="btn" id="lB">★ 加分題</button><button class="btn warn" id="lR">還原成預設內容</button><button class="btn primary" id="lX">完成</button></div>`,true);
+   <div class="actions"><button class="btn" id="lB">加分題</button><button class="btn warn" id="lR">還原成預設內容</button><button class="btn primary" id="lX">完成</button></div>`,true);
   const c=$('#puz'); bindCE(c);
   c.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>{const [i,j]=b.dataset.open.split(':').map(Number); rEditor(i,j,'layout')});
   c.querySelectorAll('[data-swap]').forEach(b=>b.onclick=()=>{ const i=+b.dataset.swap;
@@ -731,7 +731,7 @@ function layoutScreen(sel){
   $('#lR').onclick=()=>{ if(!confirm('確定把所有題目、加分題、影片連結都還原成預設內容？'))return; unpack(JSON.parse(ORIG)); SET.video=DEFAULT_VIDEO; sv(KEYSET,SET); dirty(); layoutScreen(null) };
 }
 function bonusScreen(){
-  layer(`<h2>★ 加分題（字音字形）</h2><p class="muted">每組會隨機抽 6 題放在迷宮的死路裡。點文字直接改，按「設為正解」指定答案。至少要留 6 題。</p>
+  layer(`<h2>加分題（字音字形）</h2><p class="muted">每組會隨機抽 6 題放在迷宮的死路裡。點文字直接改，按「設為正解」指定答案。至少要留 6 題。</p>
    ${BONUS.map((b,i)=>`<div class="dcard" style="margin:10px 0"><div class="flab" style="margin-top:0">第 ${i+1} 題　題目</div><div class="qa" style="margin:0 0 6px">${ce('B'+i,'q',b.q)}</div><div class="flab">選項<small>按「設為正解」指定答案</small></div>${b.o.map((t,j)=>`<div class="erow"><button class="btn sm ${b.a===j?'good':''}" data-a="${i}:${j}">${b.a===j?'✓ 正解':'設為正解'}</button><span class="ltr">${'ABCD'[j]}</span>${ce('B'+i,'o.'+j,t)}</div>`).join('')}
     <button class="btn sm" data-del="${i}" ${BONUS.length>6?'':'disabled'}>刪除這題</button></div>`).join('')}
    <div class="actions"><button class="btn" id="bAdd">＋新增一題</button><button class="btn primary" id="bOk2">返回關卡編排</button></div>`,true);
@@ -868,7 +868,7 @@ function drawFull(cv,m,s,o={}){
   c.stroke();
   if(o.path){c.strokeStyle='#ffd45e';c.lineWidth=Math.max(2,s*.3);c.beginPath();o.path.forEach((p,i)=>{const X=p[0]*s+s/2,Y=p[1]*s+s/2; i?c.lineTo(X,Y):c.moveTo(X,Y)});c.stroke()}
   m.tokens.forEach(k=>{const [x,y]=k.split(',').map(Number); if(s>=12)boat(c,x*s+s/2,y*s+s/2,s*.3,'#f7c242',false); else {c.fillStyle='#fff';c.fillRect(x*s,y*s,s,s)}});
-  m.bonuses.forEach(k=>{const [x,y]=k.split(',').map(Number); c.fillStyle='#ffd45e'; c.font='900 '+s*.8+'px serif'; c.textAlign='center'; c.textBaseline='middle'; c.fillText('★',x*s+s/2,y*s+s/2)});
+  m.bonuses.forEach(k=>{const [x,y]=k.split(',').map(Number); c.fillStyle='#ffd45e'; c.strokeStyle='#27447d'; c.lineWidth=1.5; c.beginPath(); c.arc(x*s+s/2,y*s+s/2,s*.4,0,7); c.fill(); c.stroke(); if(s>=12){c.fillStyle='#1b2f57'; c.font='900 '+s*.5+'px serif'; c.textAlign='center'; c.textBaseline='middle'; c.fillText('加',x*s+s/2,y*s+s/2+1)}});
   for(const k in m.doors){const [x,y]=k.split(',').map(Number),dr=DOORS[m.doors[k]]; const passed=o.passed&&o.passed.includes(m.doors[k]); c.fillStyle=passed?'#2f9e6e':(dr.boat?'#ff6b6b':'#f3f8fe'); c.strokeStyle='#27447d'; c.lineWidth=1.5; rr(c,x*s+s*.08,y*s+s*.08,s*.84,s*.84,s*.14); c.fill(); c.stroke(); if(s>=12){c.font='900 '+s*.55+'px serif';c.textAlign='center';c.textBaseline='middle';c.fillStyle=(dr.boat||passed)?'#fff':'#1b2f57';c.fillText(dr.icon,x*s+s/2,y*s+s/2+1)}}
   c.fillStyle='#2f9e6e'; c.fillRect((W-1)*s+1,(H-1)*s+1,s-2,s-2); c.fillStyle='#1b2f57'; c.fillRect(1,1,s-2,s-2);
   if(o.pos){c.fillStyle=o.color||'#ff6b6b';c.strokeStyle='#fff';c.lineWidth=2;c.beginPath();c.arc(o.pos[0]*s+s/2,o.pos[1]*s+s/2,Math.max(4,s*.42),0,7);c.fill();c.stroke()}
@@ -877,7 +877,7 @@ function previewMaze(){
   const seedKey=(S?S.cls+'|'+S.team+'|'+SET.session:'示範|示範|'+SET.session);
   layer(`<h2>迷宮預覽（老師用，沒有迷霧）</h2><p class="muted">每組的岔路不同，但三條路、門的位置和換路通道都一樣。輸入班級和組別，可以看那一組的實際迷宮。</p>
    <div class="actions"><input id="pc" placeholder="班級" style="font:inherit;padding:8px;border-radius:10px;border:2px solid #c3d5ee;width:110px" value="${esc(S?S.cls:'701')}"><input id="pt" placeholder="組別" style="font:inherit;padding:8px;border-radius:10px;border:2px solid #c3d5ee;width:110px" value="${esc(S?S.team:'第1組')}"><button class="btn sm primary" id="pg">顯示</button><button class="btn sm" id="pr">隨機一個</button><label class="chk" style="padding:0"><input type="checkbox" id="pp1"><span>顯示最短路線</span></label></div>
-   <div class="legend"><span>白底方塊＝門（左側 2 道共同路段、上／中／下路各 3 道、右側 3 道共同路段）</span><span>★＝加分題</span><span>白色小船＝提示道具</span><span>左上深藍＝起點，右下綠＝終點</span></div>
+   <div class="legend"><span>白底方塊＝門（左側 2 道共同路段、上／中／下路各 3 道、右側 3 道共同路段）</span><span>金色圓牌「加」＝加分題</span><span>白色小船＝提示道具</span><span>左上深藍＝起點，右下綠＝終點</span></div>
    <div style="overflow:auto"><canvas id="pcv" style="max-width:100%;height:auto;border-radius:12px"></canvas></div><div class="actions"><button class="btn" id="pb">返回</button></div>`,true);
   const draw=sd=>{const m=makeMaze(sd); drawFull($('#pcv'),m,24,{path:$('#pp1').checked?solve(m):null}); };
   let sd=hash(seedKey)||1; draw(sd);
@@ -889,7 +889,7 @@ function previewQs(){
   const ans=s=>s.t==='mc'?`<div class="a">答案：${'ABCD'[s.a]}　${esc(s.o[s.a])}</div>`:s.t==='order'?`<div class="a">順序：${s.items.map((x,i)=>(i+1)+'. '+esc(x)).join('　')}</div>`:s.t==='match'?`<div class="a">${s.pairs.map(p=>esc(p[0])+' → '+esc(p[1])).join('；')}（陷阱：${(s.extra||[]).map(esc).join('、')}）</div>`:s.t==='write'?`<div class="a">自動檢查：題目若寫「仿照「X……」」，至少三個分句、每個分句裡都有「X」就過（第一句可以先寫主詞）；否則要三個分句用同一個字開頭。</div>`:`<div class="a">拍照上傳，老師在「即時總覽」確認。</div>`;
   const lane=DOORS.map((_,i)=>i<2?'（左側共同路段）':i<5?'（右側共同路段）':i<8?'（上路）':i<11?'（中路）':'（下路）');
   layer(`<h2>題目與答案預覽</h2><div class="qv">${DOORS.map((d,i)=>`<h4>${esc(d.name)}${lane[i]||''}</h4>${d.steps.map((s,j)=>`<div>${j+1}. ${esc(s.q||'照影片摺紙船並拍照')}</div>${ans(s)}`).join('')}`).join('')}
-   <h4>★ 加分題（每組隨機抽 6 題）</h4>${BONUS.map(b=>`<div>${esc(b.q)}　<span class="a">${'ABCD'[b.a]}　${esc(b.o[b.a])}</span></div>`).join('')}</div><div class="actions"><button class="btn" id="pb">返回</button></div>`,true);
+   <h4>加分題（每組隨機抽 6 題）</h4>${BONUS.map(b=>`<div>${esc(b.q)}　<span class="a">${'ABCD'[b.a]}　${esc(b.o[b.a])}</span></div>`).join('')}</div><div class="actions"><button class="btn" id="pb">返回</button></div>`,true);
   $('#pb').onclick=()=>panel();
 }
 /* 老師：即時總覽 */
